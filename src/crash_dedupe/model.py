@@ -73,7 +73,10 @@ def load_scorer(
         name = "model" if find_spec("numpy") else "tracesim"
     if name == "model":
         return ModelScorer(attach, suggest)
-    simple = {"tracesim": TraceSimScorer, "top-frames": TopFramesScorer}
+    simple: dict[str, type[TraceSimScorer] | type[TopFramesScorer]] = {
+        "tracesim": TraceSimScorer,
+        "top-frames": TopFramesScorer,
+    }
     if name not in simple:
         raise ValueError(f"unknown scorer {name!r}, choose {', '.join(SCORERS)}")
     base = simple[name]()
