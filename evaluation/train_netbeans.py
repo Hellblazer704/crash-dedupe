@@ -19,9 +19,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from metrics import ranking
-from network import Encoder, Head, choice_loss
-
-from crash_dedupe.features import encode_frames
+from network import Encoder, Head, choice_loss, encode_frames
 
 NEGATIVES = 15
 

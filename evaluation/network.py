@@ -2,10 +2,39 @@
 
 from __future__ import annotations
 
+import re
+import zlib
+from collections.abc import Sequence
+
 import torch
 from torch import Tensor, nn
 
-from crash_dedupe.features import PAIR_FEATURES, VOCABULARY
+from crash_dedupe.features import PAIR_FEATURES
+
+VOCABULARY = 1 << 15
+MAX_FRAMES = 64
+TOKENS_PER_FRAME = 12
+
+_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+")
+_SEPARATOR = re.compile(r"[^\w#$<>]+|_")
+
+
+def frame_tokens(frame: str) -> list[int]:
+    """Hash the words of a frame name to ids from 1 to VOCABULARY - 1. 0 is padding.
+
+    Hashing needs no vocabulary file, and a renamed package still shares most of its words.
+    """
+    words = [w for part in _SEPARATOR.split(frame) for w in _WORD.findall(part)]
+    # The end of the name (class and method) says the most, so keep that when we must cut.
+    kept = [w.lower() for w in words[-(TOKENS_PER_FRAME - 1) :]] + [f"={frame}"]
+    return [1 + zlib.crc32(w.encode()) % (VOCABULARY - 1) for w in kept]
+
+
+def encode_frames(frames: Sequence[str]) -> list[list[int]]:
+    """MAX_FRAMES rows of TOKENS_PER_FRAME ids, padded with 0."""
+    rows = [frame_tokens(f) for f in frames[:MAX_FRAMES]]
+    rows = [r + [0] * (TOKENS_PER_FRAME - len(r)) for r in rows]
+    return rows + [[0] * TOKENS_PER_FRAME] * (MAX_FRAMES - len(rows))
 
 
 class Encoder(nn.Module):
@@ -69,3 +98,14 @@ def choice_loss(logits: Tensor, same_bug: Tensor, present: Tensor) -> Tensor:
     right = torch.cat([~has_answer.unsqueeze(1), same_bug], 1)
     picked = everything.masked_fill(~right, -1e4).logsumexp(1)
     return (everything.logsumexp(1) - picked).mean()
+
+
+def ranking_loss(logits: Tensor, same_bug: Tensor, present: Tensor) -> Tensor:
+    """The same without the new-bug option, for queries that have a right answer.
+
+    In a bug tracker "marked as a duplicate" is reliable and "not marked" is not: most reports of
+    one bug are never linked. This loss uses only the reliable half of such labels.
+    """
+    logits = logits.masked_fill(~present, -1e4)
+    picked = logits.masked_fill(~same_bug, -1e4).logsumexp(1)
+    return (logits.logsumexp(1) - picked).mean()

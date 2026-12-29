@@ -1,0 +1,41 @@
+{
+  "features": [
+    "tracesim",
+    "tracesim_flat",
+    "coverage_new",
+    "coverage_known",
+    "coverage_min",
+    "same_first_frame",
+    "first_frame_shared",
+    "common_prefix",
+    "best_match",
+    "rarest_shared",
+    "same_type",
+    "type_overlap",
+    "message_overlap",
+    "messages_missing",
+    "log_frames_new",
+    "log_frames_known",
+    "length_ratio"
+  ],
+  "version": 1,
+  "trained_on": [
+    "injected faults: babel 2.16.0",
+    "injected faults: click 8.1.8",
+    "injected faults: h11 0.14.0",
+    "injected faults: jsonschema 4.23.0",
+    "injected faults: markdown 3.7",
+    "injected faults: mistune 3.0.2",
+    "injected faults: pyparsing 3.2.0",
+    "injected faults: tomlkit 0.13.2",
+    "injected faults: toolz 1.0.0",
+    "linked duplicates: NetBeans bug reports, first 70% by time (figshare 14135003)"
+  ],
+  "validated_on": [
+    "lark 1.2.2",
+    "marshmallow 3.26.1",
+    "parso 0.8.4"
+  ],
+  "attach": 0.95,
+  "suggest": 0.475
+}

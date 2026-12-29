@@ -24,6 +24,9 @@ class Variant:
 @dataclass(slots=True)
 class Group:
     id: int
+    similar_to: int | None = None
+    """Another group that looked alike when this one was opened, but not enough to merge."""
+    similarity: float = 0.0
     variants: list[Variant] = field(default_factory=list)
 
     @property
@@ -62,6 +65,9 @@ class Grouper:
             variant.decision = decision
         else:
             group = Group(len(self.groups) + 1)
+            if decision.kind == "suggest" and decision.candidate is not None:
+                group.similar_to = self._group_of[found[decision.candidate]].id
+                group.similarity = decision.score
             self.groups.append(group)
         group.variants.append(variant)
         self._known[new.fingerprint] = self._index.add(new.frames, group.id)

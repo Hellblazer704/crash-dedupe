@@ -39,6 +39,8 @@ def _summary(group: Group) -> dict[str, Any]:
     return {
         "group": group.id,
         "count": group.count,
+        "similar_to": group.similar_to,
+        "similarity": group.similarity,
         "type": main.signature.types[0],
         "message": main.signature.message,
         "frames": list(main.signature.frames[:10]),
@@ -73,17 +75,19 @@ def _group(args: argparse.Namespace) -> int:
     for g in groups[: args.top]:
         main = max(g.variants, key=lambda v: v.count)
         text = f": {main.signature.message}" if main.signature.message else ""
-        print(f"{g.count:>7}x  {main.signature.types[0]}{text}"[:110])
+        print(f"#{g.id:<4}{g.count:>5}x  {main.signature.types[0]}{text}"[:110])
         if main.signature.frames:
-            print(f"          at {main.signature.frames[0]}")
+            print(f"             at {main.signature.frames[0]}")
+        if g.similar_to:
+            print(f"             maybe the same bug as #{g.similar_to}, score {g.similarity:.2f}")
         merged = [v for v in g.variants if v.decision]
         if merged and not args.explain:
-            print(f"          {len(g.variants)} variants (use --explain to see why)")
+            print(f"             {len(g.variants)} variants (use --explain to see why)")
         for v in merged if args.explain else ():
             assert v.decision is not None
-            print(f"          + {v.count}x variant, score {v.decision.score:.2f}, shares")
+            print(f"             + {v.count}x variant, score {v.decision.score:.2f}, shares")
             for s in v.decision.shared[:4]:
-                print(f"              {s.weight:>4.0%}  {s.frame}")
+                print(f"                 {s.weight:>4.0%}  {s.frame}")
     if len(groups) > args.top:
         print(f"\n{len(groups) - args.top} more, use --top to see them")
     return 0

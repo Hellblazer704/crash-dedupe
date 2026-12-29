@@ -6,9 +6,6 @@ Training and serving import the same functions, so the two can't drift apart.
 from __future__ import annotations
 
 import math
-import re
-import zlib
-from collections.abc import Sequence
 
 from .normalize import Signature
 from .similarity import Alignment, FrameStats, Weights, align, frame_weights
@@ -34,12 +31,6 @@ PAIR_FEATURES = (
 )
 
 FLAT = Weights(alpha=0.3)
-VOCABULARY = 1 << 15
-MAX_FRAMES = 64
-TOKENS_PER_FRAME = 12
-
-_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+")
-_SEPARATOR = re.compile(r"[^\w#$<>]+|_")
 
 
 def _overlap(a: set[str], b: set[str]) -> float:
@@ -89,21 +80,3 @@ def pair_features(
         math.log1p(len(known.frames)) / 5,
         shorter / longer,
     ]
-
-
-def frame_tokens(frame: str) -> list[int]:
-    """Hash the words of a frame name to ids from 1 to VOCABULARY - 1. 0 is padding.
-
-    Hashing needs no vocabulary file, and a renamed package still shares most of its words.
-    """
-    words = [w for part in _SEPARATOR.split(frame) for w in _WORD.findall(part)]
-    # The end of the name (class and method) says the most, so keep that when we must cut.
-    kept = [w.lower() for w in words[-(TOKENS_PER_FRAME - 1) :]] + [f"={frame}"]
-    return [1 + zlib.crc32(w.encode()) % (VOCABULARY - 1) for w in kept]
-
-
-def encode_frames(frames: Sequence[str]) -> list[list[int]]:
-    """MAX_FRAMES rows of TOKENS_PER_FRAME ids, padded with 0."""
-    rows = [frame_tokens(f) for f in frames[:MAX_FRAMES]]
-    rows = [r + [0] * (TOKENS_PER_FRAME - len(r)) for r in rows]
-    return rows + [[0] * TOKENS_PER_FRAME] * (MAX_FRAMES - len(rows))
