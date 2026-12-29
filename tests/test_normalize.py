@@ -23,6 +23,7 @@ from crash_dedupe.normalize import collapse_recursion, frame_key, normalize_mess
             Frame("get", "/usr/lib/python3.11/site-packages/requests/api.py", 5),
             Frame("get", "C:\\env\\Lib\\site-packages\\requests\\api.py", 9),
         ),
+        ("python", Frame("f", "/srv/shop-1.2.0/a.py"), Frame("f", "/srv/shop-1.10.3/a.py")),
         (
             "javascript",
             Frame("t", "https://cdn.a.test/js/main.8f3a2c1d.js", 1),

@@ -31,7 +31,6 @@ PAIR_FEATURES = (
     "log_frames_new",
     "log_frames_known",
     "length_ratio",
-    "index_size",
 )
 
 FLAT = Weights(alpha=0.3)
@@ -89,7 +88,6 @@ def pair_features(
         math.log1p(len(new.frames)) / 5,
         math.log1p(len(known.frames)) / 5,
         shorter / longer,
-        math.log1p(stats.groups) / 11,
     ]
 
 

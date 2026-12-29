@@ -33,6 +33,7 @@ _JAVA_REFLECTION = re.compile(
 )
 _PYTHON_ROOT = re.compile(r"^.*(?:site-packages|dist-packages)/|^.*?lib/python\d(?:\.\d+)?/")
 _BUNDLE_HASH = re.compile(r"[.\-_](?=[0-9a-f]*\d)[0-9a-f]{6,}(?=\.)", re.IGNORECASE)
+_RELEASE_FOLDER = re.compile(r"-v?\d+(?:\.\d+)+(?=/)")
 _URL = re.compile(r"^(?:[a-z][a-z+.\-]*://[^/]*/|file://|webpack:/+)", re.IGNORECASE)
 
 _VOLATILE_TEXT: tuple[tuple[re.Pattern[str], str], ...] = (
@@ -78,14 +79,15 @@ def frame_key(frame: Frame, language: str) -> str | None:
     if language == "python":
         library = _PYTHON_ROOT.sub("", path)
         # Outside a library the install root is unknown, so keep only the end of the path.
-        path = library if library != path else _tail(path, 3)
+        path = library if library != path else _tail(path, 2)
     else:
         path = _URL.sub("", path).split("?")[0]
         if "node_modules/" in path:
             path = path.rsplit("node_modules/", 1)[1]
         elif not path.startswith("node:"):
-            path = _tail(path, 3)
+            path = _tail(path, 2)
         path = _BUNDLE_HASH.sub("", path)
+    path = _RELEASE_FOLDER.sub("", path)
     return f"{path}:{frame.function}" if path else frame.function
 
 

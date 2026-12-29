@@ -9,3 +9,4 @@ dist/
 node_modules/
 /data/
 /runs/
+/src/crash_dedupe/service/static/

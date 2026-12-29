@@ -38,6 +38,8 @@ crash-dedupe = "crash_dedupe.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/crash_dedupe"]
+# Built by `npm run build` in ui/, and not kept in git.
+artifacts = ["src/crash_dedupe/service/static/"]
 
 [tool.ruff]
 line-length = 100

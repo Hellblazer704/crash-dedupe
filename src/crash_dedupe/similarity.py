@@ -18,6 +18,8 @@ from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
+PRIOR_GROUPS = 20
+
 
 @dataclass(frozen=True, slots=True)
 class Weights:
@@ -43,11 +45,11 @@ class FrameStats:
         """Inverse document frequency scaled to 0..1.
 
         Plain IDF grows with the number of groups, so a cut-off tuned on a large project would be
-        wrong for a new one. Dividing by the largest possible value removes most of that effect.
+        wrong for a small one. Dividing by the largest possible value removes most of that effect.
+        PRIOR_GROUPS removes the rest: with three groups so far, a frame in two of them isn't
+        known to be common, so we act as if we had also seen some groups without it.
         """
-        total = self.groups + 1
-        if total <= 2:
-            return 1.0
+        total = self.groups + PRIOR_GROUPS
         return math.log(total / max(1, self.counts.get(frame, 0))) / math.log(total)
 
 

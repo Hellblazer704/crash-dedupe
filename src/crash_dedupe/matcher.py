@@ -9,7 +9,7 @@ from typing import Literal, Protocol
 from .normalize import Signature
 from .similarity import Alignment, FrameStats, Weights, align, frame_weights
 
-EXPLAINED_FRAMES = 8
+EXPLAINED_FRAMES = 20
 
 
 class Scorer(Protocol):
