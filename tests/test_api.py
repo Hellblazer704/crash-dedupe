@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -98,6 +99,7 @@ def test_search_and_status_filter(client, shop, pool, queue):
             },
             "future",
         ),
+        ({"trace": java(*CHECKOUT), "occurred_at": "0001-01-01T00:00:00+14:00"}, "1970"),
     ],
 )
 def test_a_bad_event_is_refused_and_named(client, shop, queue, event, why):
@@ -111,6 +113,19 @@ def test_nul_bytes_do_not_reach_the_database(client, shop, pool, queue):
     assert send(client, shop, {"trace": java(*CHECKOUT, message="a\x00b")}).status_code == 202
     assert send(client, shop, {"trace": java("a.B.c"), "release": "1\x00"}).status_code == 422
     assert Worker(pool, queue, TraceSimScorer(), consumer="w").step() == 1
+
+
+@pytest.mark.parametrize("field", ["trace", "release", "event_id"])
+def test_broken_unicode_is_refused(client, shop, queue, field):
+    event = {"trace": java(*CHECKOUT)}
+    event[field] = java(*CHECKOUT) + "\ud800"
+    reply = client.post(
+        "/api/v1/events",
+        content=json.dumps({"events": [event]}),
+        headers={"Authorization": f"Bearer {shop['key']}", "Content-Type": "application/json"},
+    )
+    assert reply.status_code == 422
+    assert queue.backlog() == 0
 
 
 def test_a_full_queue_answers_503(client, shop):

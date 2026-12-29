@@ -151,3 +151,45 @@ def test_extract_finds_every_trace_in_a_mixed_log():
 def test_text_without_a_trace_is_rejected(junk):
     with pytest.raises(ParseError):
         parse(junk)
+
+
+PYTHON = text("""
+    Traceback (most recent call last):
+      File "/app/shop.py", line 9, in pay
+        total = a | b
+    ValueError: no
+""")
+NODE = text("""
+    TypeError: x is not a function
+        at pay (/app/shop.js:9:3)
+        at Object.<anonymous> (/app/shop.js:12:1)
+""")
+
+
+@pytest.mark.parametrize(
+    "prefix",
+    [
+        "app-1  | ",
+        "\x1b[36mapp-1  |\x1b[0m ",
+        "app-1  | 2026-12-29T10:00:00.123456789Z ",
+        "[pod/shop-7d9f/app] ",
+        "2026-12-29T10:00:00.123456789Z ",
+    ],
+)
+@pytest.mark.parametrize("log", [PYTHON, JAVA, NODE])
+def test_container_log_prefixes(prefix, log):
+    prefixed = "\n".join(prefix + line for line in log.splitlines())
+    assert parse(prefixed) == parse(log)
+
+
+def test_mixed_lines_of_two_containers_are_separated():
+    a = [f"web-1     | {line}" for line in PYTHON.splitlines()]
+    b = [f"worker-1  | {line}" for line in JAVA.splitlines()]
+    b += [""] * (len(a) - len(b))
+    mixed = [line for pair in zip(b, a + [""] * (len(b) - len(a)), strict=True) for line in pair]
+    assert list(extract("\n".join(mixed))) == [parse(JAVA), parse(PYTHON)]
+
+
+def test_a_message_with_a_bar_is_not_a_prefix():
+    trace = parse("java.lang.Error: bad\nleft | right\n\tat a.B.c(B.java:1)")
+    assert trace.root.message == "bad\nleft | right"

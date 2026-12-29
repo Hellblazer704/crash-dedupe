@@ -38,7 +38,7 @@ def test_quality_has_not_dropped(model):
         by_group[group][fault] += 1
         by_fault[fault][group] += 1
     assert outside_largest(by_group) / len(crashes) <= 0.12
-    assert outside_largest(by_fault) / len(crashes) <= 0.35
+    assert outside_largest(by_fault) / len(crashes) <= 0.45
 
 
 def test_example_log_never_mixes_bugs_and_links_the_near_misses(model):

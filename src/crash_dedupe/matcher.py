@@ -33,7 +33,7 @@ class TraceSimScorer:
 
     name = "tracesim"
 
-    def __init__(self, attach: float = 0.85, suggest: float = 0.6) -> None:
+    def __init__(self, attach: float = 0.87, suggest: float = 0.6) -> None:
         self.attach = attach
         self.suggest = suggest
 

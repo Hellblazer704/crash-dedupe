@@ -36,6 +36,6 @@
     "marshmallow 3.26.1",
     "parso 0.8.4"
   ],
-  "attach": 0.95,
-  "suggest": 0.475
+  "attach": 0.96,
+  "suggest": 0.48
 }

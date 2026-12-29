@@ -53,7 +53,7 @@ common by accident. We therefore act as if 20 further groups without the frame h
 | Network on pair features, trained on NetBeans | Good on NetBeans. On Python crashes it merged **nothing** |
 | The same plus a siamese GRU encoder of the frames | No better on held-out NetBeans reports, and roughly 100 times slower to train per epoch |
 | Pair features, trained on injected faults | Good on Python crashes, weaker on NetBeans than a simple rule |
-| Pair features, trained on both | Close to the best on both. This one ships |
+| Pair features, trained on both | Better than TraceSim on both, close to the best on NetBeans. This one ships |
 
 The first row is the reason the fault injection exists. On NetBeans alone the model looked finished.
 
@@ -73,6 +73,39 @@ A hidden bug is worse than a scattered one, but how much worse is a matter of ta
 picking a number out of the air. On three validation packages we take the threshold that scatters
 least while hiding no more than "exception type + top 3 frames", the rule many people would write
 themselves. TraceSim's threshold is chosen in the same way, so the comparison is fair.
+
+### A mistake in our own data
+
+A reviewer repeated the evaluation and got other numbers. Looking for the reason, we found four
+faults in the way we collected crashes.
+
+- **Tests that fail anyway.** A few tests failed without any fault. Their crashes were blamed on
+  whichever line we had broken: 559 of 907 crashes for markdown, and all 60 for marshmallow.
+- **Faults that never happened.** Marshmallow names one of its own classes in its pytest settings, so
+  pytest imported it before our plugin could break anything. Those 60 crashes were one single trace
+  with 60 different "bugs", and marshmallow is one of the packages that choose the threshold.
+- **A time limit that was too short.** networkx gave 90 or 125 crashes, depending on the machine.
+- **Too few orders.** With three random orders, one package's hidden share came out as 16%. The mean
+  over twenty is 22%.
+
+So a third of the validation data said nothing, and some training labels were wrong. We fixed the
+collection, trained again with the same settings, chose the threshold by the same rule, and kept the
+result. We did not go back to tune it once we had seen the held-out scores.
+
+| Held-out crashes, hidden / scattered | |
+|---|---:|
+| Before, threshold 0.95 | 8.6% / 30.9% |
+| After, threshold 0.96 | 5.1% / 47.2% |
+| Type + top 3 frames | 5.4% / 33.9% |
+
+The new model is more careful, and it loses to a simple rule on these crashes. We can't put all of the
+change down to the mistake. With the corrected validation data, the old model would have passed the
+same rule, with fewer scattered crashes there. Small changes in training move the scores near the
+threshold, where most of the crashes are. Training several times and choosing on more validation
+packages is the obvious next step.
+
+`collect.py` now runs every suite without a fault first, stops if a module is missing, and stops if
+a fault wasn't applied. The counts were the same when we repeated a package.
 
 ### No inference runtime
 

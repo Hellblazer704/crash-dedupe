@@ -14,7 +14,7 @@ $ crash-dedupe group app.log
              4 variants (use --explain to see why)
 #3       6x  ZeroDivisionError: division by zero
              at examples/make_log.py:discount
-             maybe the same bug as #2, score 0.93
+             maybe the same bug as #2, score 0.94
 ...
 ```
 
@@ -51,23 +51,27 @@ both mistakes, separately:
 ### Crashes with a known cause
 
 We broke one `return` statement at a time in real Python packages, ran each package's own tests
-and kept the tracebacks. The broken line is the true bug. Nine packages train the model, three pick
+and kept the tracebacks. The broken line is the true bug. Tests that fail anyway are left out. Nine packages train the model, three pick
 its threshold, and these four were held out:
 
 | Hidden / scattered | jinja2 | networkx | sqlparse | werkzeug | **Average** |
 |---|---:|---:|---:|---:|---:|
-| Whole trace | 5% / 89% | 0% / 71% | 9% / 88% | 2% / 51% | **3.8% / 74.8%** |
-| Type + top 3 frames | 8% / 40% | 0% / 34% | 10% / 22% | 2% / 28% | **5.0% / 31.2%** |
-| Type + top frame | 13% / 20% | 1% / 30% | 29% / 5% | 3% / 10% | **11.5% / 16.1%** |
-| TraceSim | 8% / 44% | 0% / 43% | 18% / 45% | 3% / 32% | **7.2% / 40.9%** |
-| **crash-dedupe model** | 8% / 29% | 0% / 33% | 16% / 34% | 2% / 17% | **6.6% / 28.3%** |
+| Whole trace | 5% / 89% | 2% / 78% | 9% / 88% | 2% / 51% | **4.2% / 76.4%** |
+| Type + top 3 frames | 8% / 40% | 2% / 45% | 10% / 22% | 2% / 28% | **5.4% / 33.9%** |
+| Type + top frame | 13% / 20% | 9% / 42% | 29% / 5% | 3% / 10% | **13.4% / 19.0%** |
+| TraceSim | 7% / 50% | 2% / 58% | 18% / 52% | 3% / 33% | **7.4% / 48.5%** |
+| **crash-dedupe model** | 5% / 64% | 3% / 50% | 11% / 47% | 2% / 28% | **5.1% / 47.2%** |
 
-- The model has fewer of *both* mistakes than TraceSim, the published method it builds on.
-- **It does not beat simple rules here.** "Type + top 3 frames" hides a little less and scatters a
-  little more. "Type + top frame" scatters far less and hides nearly twice as much. All three sit
-  on one trade-off curve. If your crashes look like these, a simple rule serves you well.
+- **The simple rule wins here.** "Type + top 3 frames" hides about as few crashes as the model and
+  scatters far fewer. If your crashes look like these, use that rule.
+- The model hides fewer crashes than TraceSim, the published method it builds on, and scatters
+  about as many.
 - No method can do better on hidden crashes than the first row. There, different bugs left
   *identical* traces.
+- The order in which crashes arrive matters. These are means over 20 random orders. A single order
+  gave the model between 4.5% and 6.1% hidden, and between 44% and 50% scattered.
+- An earlier model, trained on data with a mistake in it, scattered less (30.9%) and hid more (8.6%).
+  [What went wrong](docs/design.md#a-mistake-in-our-own-data) is in the design notes.
 
 ### Real bug reports
 
@@ -79,19 +83,19 @@ the same bug.
 |---|---:|---:|
 | Type + top frame | 0.550 | 0.647 |
 | TraceSim | 0.508 | 0.685 |
-| **crash-dedupe model** | **0.559** | **0.733** |
+| **crash-dedupe model** | 0.555 | 0.729 |
 | Same network, trained on NetBeans only | 0.562 | 0.739 |
 | The same plus a siamese GRU encoder | 0.565 | 0.729 |
 
-- Here the model finds as many as the best simple rule, and is much better at knowing when a bug is
-  new. It is the only method we tried that does well on both data sets.
+- Here the model finds the right bug about as often as the best simple rule, and is much better at
+  knowing when a bug is new. This is where a learned score earns its place.
 - **The labels are incomplete.** Reports with an *identical* trace carry the same bug label only
   22% of the time in this period, since many duplicates were never linked. Read any score on this
   data, ours included, as a comparison between methods and not as an accuracy.
 - [Published results](https://arxiv.org/html/2412.14802v1) on this data reach 0.52 and 0.72. We
   prepare the traces differently, so those numbers and ours can't be compared directly.
-- We scored two versions of the model on the held-out data. The first was trained on injected faults
-  alone and got 0.497 and 0.689 here. The change to the final one was chosen on validation data.
+- We scored three versions of the model on the held-out data. One trained on injected faults alone
+  got 0.497 and 0.689 here. The one with the mistake in its data got 0.559 and 0.733.
 
 ### Speed
 
@@ -113,7 +117,8 @@ separate run with one connection and real NetBeans traces:
 | ms for a new trace | 6.3 | 9.4 | 10.2 | 11.4 | 8.4 |
 | ms for a trace seen before | 0.21 | 0.23 | 0.23 | 0.23 | 0.18 |
 
-Reproduce these with `benchmarks/load.py` and `benchmarks/growth.py`.
+Reproduce these with `benchmarks/load.py` and `benchmarks/growth.py`. They were measured with the
+model's previous weights. The network has the same size, so the work per comparison is the same.
 
 ## How it works
 
@@ -235,9 +240,9 @@ a check that the shipped model hasn't become worse.
 To repeat the evaluation, run these in order. The first command downloads 1.2 GB.
 
 ```bash
-pip install -e ".[train,dev]" matplotlib
+pip install -e ".[train,dev]" -r evaluation/faults/requirements.txt
 python evaluation/netbeans.py data && python evaluation/replay.py data
-python evaluation/faults/collect.py data/faults      # runs the packages' test suites
+python evaluation/faults/collect.py data/faults      # runs 16 test suites 61 times, about an hour
 python evaluation/faults/train.py data               # writes the model
 python evaluation/faults/score.py data/faults
 ```
@@ -259,8 +264,12 @@ python evaluation/faults/score.py data/faults
 - The model has seen Python crashes from injected faults and Java bug reports. It has seen **no
   JavaScript**. There it relies on features that don't depend on the language, and nobody has
   measured how well that works.
+- The model's scores bunch up near its threshold. On the validation packages, moving it by 0.01
+  changed the scattered share by up to 13 points. `--threshold` sets it on the command line.
 - One kind of injected fault (a `return` that gives `None`) is not all bugs. It produces many
   `TypeError`s and `AttributeError`s, and probably favours top-frame rules.
+- Log prefixes are understood for `docker compose logs`, `kubectl logs --prefix` and their
+  timestamps. With other prefixes, traces may not be found.
 - Minified JavaScript is grouped by its minified names. There is no source map support.
 - Python exception groups are not parsed.
 - One admin token, and no user accounts.
@@ -268,7 +277,7 @@ python evaluation/faults/score.py data/faults
 
 ## Next
 
-Source maps, retention for old events, an endpoint that accepts events from existing Sentry SDKs,
+Choosing the model and its threshold on more packages, source maps, retention for old events, an endpoint that accepts events from existing Sentry SDKs,
 and more kinds of injected faults.
 
 ## Credits

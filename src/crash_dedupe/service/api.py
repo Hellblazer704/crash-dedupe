@@ -9,13 +9,14 @@ import secrets
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from importlib.resources import files
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
@@ -116,6 +117,8 @@ def _event(project_id: int, new: NewEvent, limit: int) -> Event:
     occurred = new.occurred_at or current
     if occurred > current + timedelta(minutes=5):
         raise ValueError("occurred_at is in the future")
+    if occurred < datetime(1970, 1, 1, tzinfo=UTC):
+        raise ValueError("occurred_at is before 1970")
     event_id = new.event_id or uuid.uuid4().hex
     return Event(project_id, event_id, trace, occurred, new.release, new.environment)
 
@@ -139,6 +142,13 @@ def create_app(config: Settings | None = None) -> FastAPI:
             redis.close()
 
     app = FastAPI(title="crash-dedupe", version=__version__, lifespan=lifespan)
+
+    @app.exception_handler(RequestValidationError)
+    def invalid(_: Request, error: RequestValidationError) -> JSONResponse:
+        # The default answer repeats the input. That fails for text that isn't valid Unicode, and
+        # would copy traces into the sender's logs.
+        details = [{k: e[k] for k in ("type", "loc", "msg")} for e in error.errors()]
+        return JSONResponse({"detail": details}, 422)
 
     @app.exception_handler(triage.NotFound)
     def not_found(_: Request, error: triage.NotFound) -> JSONResponse:

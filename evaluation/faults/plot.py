@@ -37,15 +37,15 @@ def main() -> None:
         axes.annotate(
             f"{LABELS[name]}  ({x:.1f}, {y:.1f})",
             (x, y),
-            # These two points are close, so one label goes above its point.
-            xytext=(-40, 13) if name == "top 3 frames" else (9, 0),
+            # Points close to another one get their label above or below.
+            xytext={"tracesim": (-10, 13), "model": (-40, -14)}.get(name, (9, 0)),
             textcoords="offset points",
             va="center",
             color=INK,
             fontsize=10,
             fontweight="bold" if ours else "normal",
         )
-    axes.set_xlim(0, 16)
+    axes.set_xlim(0, 20)
     axes.set_ylim(0, 85)
     axes.set_xlabel("Hidden: % of crashes in a group where another bug dominates", color=QUIET)
     axes.set_ylabel("Scattered: % outside\ntheir bug's largest group", color=QUIET)

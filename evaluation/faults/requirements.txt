@@ -1,0 +1,24 @@
+# What the test suites of the packages in collect.py need. Pinned, because an optional package that
+# is missing or newer changes which tests run, and so which crashes are recorded.
+attrs==26.1.0
+cryptography==51.0.1
+ephemeral-port-reserve==1.1.4
+freezegun==1.5.5
+hypothesis==6.179.0
+jinja2==3.1.6
+jsonschema-specifications==2025.9.1
+markupsafe==3.0.4
+matplotlib==3.11.2
+numpy==2.6.0
+packaging==26.4
+pytest==9.2.0
+pytz==2026.6
+pyyaml==6.0.5
+railroad-diagrams==4.0.2
+referencing==0.37.0
+rpds-py==2026.12.2
+setuptools==84.2.1
+simplejson==4.3.0
+trio==0.35.0
+typing-extensions==4.16.0
+watchdog==7.1.1

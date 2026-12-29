@@ -1,9 +1,13 @@
 """Collect crashes whose cause is known, by injecting faults into real packages.
 
+    pip install -r evaluation/faults/requirements.txt
     python evaluation/faults/collect.py data/faults
 
 For each package: pick return statements at random, break one at a time, run the package's own
 test suite and keep the tracebacks. The injected line is the true bug behind each of them.
+
+Tests that fail without a fault are found first and left out. If a package's tests can't be loaded
+because a module is missing, this stops, since the crashes would be too few without a word.
 
 The packages in TEST are never trained on.
 """
@@ -11,7 +15,6 @@ The packages in TEST are never trained on.
 from __future__ import annotations
 
 import ast
-import contextlib
 import hashlib
 import io
 import json
@@ -20,6 +23,7 @@ import random
 import subprocess
 import sys
 import tarfile
+import tempfile
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -80,24 +84,56 @@ def targets(package: Path) -> list[str]:
     return found
 
 
-def run(root: Path, package: Path, tests: Path, target: str, out: Path) -> None:
+def run(root: Path, package: Path, tests: Path, target: str, out: Path, known: Path) -> str:
+    """Run the tests with one fault, or with none if the target is empty."""
     env = {
         **os.environ,
         "PYTHONPATH": f"{HERE}:{package.parent}",
         "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONHASHSEED": "0",
         "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
         "FAULT_TARGET": target,
         "FAULT_PACKAGE": str(package),
         "FAULT_TESTS": str(tests),
         "FAULT_OUT": str(out),
+        "FAULT_KNOWN": str(known),
     }
-    command = [sys.executable, "-m", "pytest", "-q", "-x", "--maxfail=40", "-p", "plugin"]
-    command += ["-p", "no:cacheprovider", "--tb=no", "-W", "ignore", str(tests)]
+    # The plugin comes before pytest itself. Some packages name their own classes in their pytest
+    # settings, so pytest imports them before any plugin, and the fault would come too late.
+    start = "import sys, plugin, pytest; sys.exit(pytest.main(sys.argv[1:]))"
+    command = [sys.executable, "-c", start, "-q", "-p", "plugin", "-p", "no:cacheprovider"]
+    command += ["--tb=no", "-W", "ignore", str(tests), "--continue-on-collection-errors"]
     # Werkzeug's tests with this mark start real servers and wait for them without a limit.
-    command += ["-m", "not dev_server", "--continue-on-collection-errors"]
-    # A fault can cause an endless loop. Keep what was recorded before it.
-    with contextlib.suppress(subprocess.TimeoutExpired):
-        subprocess.run(command, cwd=root, env=env, capture_output=True, timeout=30)
+    command += ["-m", "not dev_server"]
+    if target:
+        command.append("--maxfail=40")
+    # A fault can cause an endless loop. Keep what was recorded before it. The limit is far above
+    # what any package needs, so that a slow machine doesn't change the result.
+    try:
+        done = subprocess.run(
+            command, cwd=root, env=env, capture_output=True, text=True, timeout=180
+        )
+    except subprocess.TimeoutExpired:
+        return "stopped after 180 seconds"
+    output = done.stdout + done.stderr
+    if "before its fault could be injected" in output:
+        raise RuntimeError(output[-1000:])
+    return output
+
+
+def without_fault(name: str, root: Path, package: Path, tests: Path, known: Path) -> str:
+    known.unlink(missing_ok=True)
+    output = run(root, package, tests, "", known, known)
+    if not known.exists():
+        raise SystemExit(f"{name}: its tests can't run\n{output[-3000:]}")
+    result = json.loads(known.read_text())
+    missing = [e for e in result["not_loaded"].values() if "ModuleNotFoundError" in e]
+    if missing or not result["passed"]:
+        raise SystemExit(f"{name}: its tests can't run\n" + "\n".join(missing)[-3000:])
+    return (
+        f"{result['passed']} tests pass without a fault, {len(result['failed'])} fail and are "
+        f"left out, {len(result['not_loaded'])} files can't be loaded"
+    )
 
 
 def main() -> None:
@@ -107,15 +143,26 @@ def main() -> None:
     for name in names:
         version, package, tests = PACKAGES[name]
         root = fetch(folder, name, version)
-        out = folder / f"{name}.jsonl"
-        out.unlink(missing_ok=True)
+        places = root, root / package, root / tests
+        known = folder / f"{name}.without_fault.json"
+        print(f"{name}: {without_fault(name, *places, known)}", flush=True)
         chosen = targets(root / package)
         chosen = random.Random(0).sample(chosen, min(FAULTS, len(chosen)))
-        with ThreadPoolExecutor(os.cpu_count()) as threads:
-            for target in chosen:
-                threads.submit(run, root, root / package, root / tests, target, out)
-        count = sum(1 for _ in out.open()) if out.exists() else 0
-        print(f"{name}: {count} crashes from {len(chosen)} faults", flush=True)
+        with tempfile.TemporaryDirectory() as temporary:
+            parts = [Path(temporary) / str(i) for i in range(len(chosen))]
+            with ThreadPoolExecutor(os.cpu_count()) as threads:
+                jobs = [
+                    threads.submit(run, *places, target, part, known)
+                    for target, part in zip(chosen, parts, strict=True)
+                ]
+            stopped = sum(job.result().startswith("stopped") for job in jobs)
+            text = "".join(part.read_text() for part in parts if part.exists())
+        (folder / f"{name}.jsonl").write_text(text)
+        print(
+            f"{name}: {len(text.splitlines())} crashes from {len(chosen)} faults, "
+            f"{stopped} runs stopped at the time limit",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

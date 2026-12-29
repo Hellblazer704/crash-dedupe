@@ -24,8 +24,13 @@ SHARES = (1.0, 0.6, 0.3, 0.15)
 REPEATS = 3
 
 
+def sorted_rows(path: Path) -> list[dict]:
+    rows = map(json.loads, path.open())
+    return sorted(rows, key=lambda r: (r["fault"], r["trace"]))
+
+
 def load(path: Path) -> list[tuple[str, object]]:
-    return [(r["fault"], signature(parse(r["trace"]))) for r in map(json.loads, path.open())]
+    return [(r["fault"], signature(parse(r["trace"]))) for r in sorted_rows(path)]
 
 
 def _streams(path: Path) -> list[tuple]:

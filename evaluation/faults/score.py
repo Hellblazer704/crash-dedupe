@@ -11,11 +11,13 @@ Two mistakes are counted, as shares of all crashes, because they hurt in differe
 from __future__ import annotations
 
 import json
+import multiprocessing
 import random
 import sys
 from collections import Counter, defaultdict
 from collections.abc import Callable, Hashable, Iterable
 from pathlib import Path
+from statistics import mean
 
 from collect import TEST
 
@@ -23,7 +25,9 @@ from crash_dedupe import StackTrace, parse, signature
 from crash_dedupe.grouper import Grouper
 from crash_dedupe.model import load_scorer
 
-ORDERS = 3
+# Grouping online depends on the order of arrival, for some packages by a lot. Too few orders give
+# an answer that is mostly luck.
+ORDERS = 20
 
 
 def mistakes(bugs: list[str], groups: list[Hashable]) -> tuple[float, float, int]:
@@ -58,6 +62,8 @@ def grouped(scorer: str, **options):
     return run
 
 
+_work: tuple[dict, dict] = ({}, {})
+
 METHODS = {
     "whole trace": by_key(lambda t: signature(t).fingerprint),
     "top 3 frames": top_frames(3),
@@ -67,45 +73,67 @@ METHODS = {
 }
 
 
+def load(path: Path) -> list[tuple[str, StackTrace]]:
+    # Sorted, so that the result doesn't depend on which test run finished first.
+    rows = sorted((r["fault"], r["trace"]) for r in map(json.loads, path.open()))
+    return [(fault, parse(trace)) for fault, trace in rows]
+
+
+def _one_order(job: tuple[str, str, int]) -> tuple[float, float, int]:
+    method, package, seed = job
+    items = _work[1][package]
+    shuffled = random.Random(seed).sample(items, len(items))
+    return mistakes([b for b, _ in shuffled], _work[0][method]([t for _, t in shuffled]))
+
+
 def evaluate(folder: Path, methods, packages: Iterable[str]) -> dict[str, dict]:
-    crashes = {
-        name: [
-            (r["fault"], parse(r["trace"]))
-            for r in map(json.loads, (folder / f"{name}.jsonl").open())
-        ]
-        for name in packages
-    }
-    results = {}
-    for name, method in methods.items():
-        rows = []
+    """The mean over ORDERS, for each method and package, and the values of every order."""
+    global _work
+    crashes = {name: load(folder / f"{name}.jsonl") for name in packages}
+    _work = methods, crashes
+    jobs = [(m, p, seed) for m in methods for p in crashes for seed in range(ORDERS)]
+    # Forked, so the workers have the methods and the crashes already.
+    with multiprocessing.get_context("fork").Pool() as pool:
+        rows = dict(zip(jobs, pool.map(_one_order, jobs, chunksize=1), strict=True))
+    results: dict[str, dict] = {}
+    for method in methods:
+        results[method] = {}
         for package, items in crashes.items():
-            # Grouping online depends on the order of arrival, so average over several.
-            for seed in range(ORDERS):
-                shuffled = random.Random(seed).sample(items, len(items))
-                bugs = [b for b, _ in shuffled]
-                hidden, scattered, groups = mistakes(bugs, method([t for _, t in shuffled]))
-                rows.append((package, len(items), len(set(bugs)), hidden, scattered, groups))
-        results[name] = {
-            package: {
+            hidden, scattered, groups = zip(
+                *(rows[method, package, seed] for seed in range(ORDERS)), strict=True
+            )
+            results[method][package] = {
                 "crashes": len(items),
                 "bugs": len({b for b, _ in items}),
-                **{
-                    label: sum(r[column] for r in rows if r[0] == package) / ORDERS
-                    for label, column in (("hidden", 3), ("scattered", 4), ("groups", 5))
-                },
+                "hidden": mean(hidden),
+                "scattered": mean(scattered),
+                "groups": mean(groups),
+                "orders": (hidden, scattered),
             }
-            for package, items in crashes.items()
-        }
     return results
 
 
-if __name__ == "__main__":
+def main() -> None:
     print(
         f"{'':14}{'package':12}{'crashes':>8}{'bugs':>6}{'groups':>8}{'hidden':>8}{'scattered':>10}"
+        f"   lowest to highest over {ORDERS} orders"
     )
     for name, packages in evaluate(Path(sys.argv[1]), METHODS, TEST).items():
         for package, r in packages.items():
             print(
                 f"{name:14}{package:12}{r['crashes']:8}{r['bugs']:6}{r['groups']:8.0f}"
-                f"{r['hidden']:8.1%}{r['scattered']:10.1%}"
+                f"{r['hidden']:8.1%}{r['scattered']:10.1%}   "
+                + ", ".join(f"{min(v):.1%} to {max(v):.1%}" for v in r["orders"])
             )
+        averages = [
+            [mean(p["orders"][k][seed] for p in packages.values()) for seed in range(ORDERS)]
+            for k in (0, 1)
+        ]
+        print(
+            f"{name:14}{'average':34}{mean(averages[0]):8.1%}{mean(averages[1]):10.1%}   "
+            + ", ".join(f"{min(v):.1%} to {max(v):.1%}" for v in averages)
+        )
+
+
+if __name__ == "__main__":
+    main()

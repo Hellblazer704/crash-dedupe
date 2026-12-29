@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import argparse
 import copy
-import multiprocessing
 import pickle
 from pathlib import Path
 
@@ -79,28 +78,22 @@ def part(data: Replay, rows: np.ndarray) -> Replay:
     return Replay(data.signatures, *(getattr(data, name)[rows] for name in fields))
 
 
-def _measure(job: tuple[Path, str, float]) -> tuple[float, float, float]:
-    folder, scorer, attach = job
-    method = {"": grouped(scorer, attach=attach, suggest=attach)}
-    packages = evaluate(folder, method, VALIDATION)[""].values()
-    return (
-        attach,
-        float(np.mean([p["hidden"] for p in packages])),
-        float(np.mean([p["scattered"] for p in packages])),
-    )
-
-
 def choose_threshold(folder: Path, scorer: str) -> float:
     """Scatter as little as possible without hiding more than a 3-frame fingerprint does.
 
     A hidden bug costs more than a duplicate, and a 3-frame fingerprint is what people would
     write themselves, so it sets the limit.
     """
-    simple = evaluate(folder, {"": METHODS["top 3 frames"]}, VALIDATION)[""].values()
-    limit = float(np.mean([p["hidden"] for p in simple]))
-    grid = [*(round(0.40 + 0.05 * i, 2) for i in range(12)), 0.97, 0.98, 0.99]
-    with multiprocessing.Pool() as pool:
-        measured = pool.map(_measure, [(folder, scorer, t) for t in grid], chunksize=1)
+    # Finer steps at the top, where a small one can move many crashes.
+    grid = [round(0.40 + 0.05 * i, 2) for i in range(8)] + [i / 100 for i in range(80, 100)]
+    methods = {t: grouped(scorer, attach=t, suggest=t) for t in grid}
+    results = evaluate(folder, {"simple": METHODS["top 3 frames"], **methods}, VALIDATION)
+
+    def average(method, key: str) -> float:
+        return float(np.mean([p[key] for p in results[method].values()]))
+
+    limit = average("simple", "hidden")
+    measured = [(t, average(t, "hidden"), average(t, "scattered")) for t in grid]
     for attach, hidden, scattered in measured:
         print(f"{scorer} {attach:.2f}  hidden {hidden:.1%}  scattered {scattered:.1%}")
     allowed = [m for m in measured if m[1] <= limit]
