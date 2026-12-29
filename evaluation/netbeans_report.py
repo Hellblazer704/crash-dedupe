@@ -11,15 +11,14 @@ from pathlib import Path
 
 import netbeans
 import numpy as np
-import onnxruntime
 import torch
-from export import WEIGHTS
 from metrics import ranking
 from network import Encoder, Head, encode_frames
 from replay import report_signature
 from train_netbeans import score
 
 from crash_dedupe.features import PAIR_FEATURES
+from crash_dedupe.model import ModelScorer
 
 
 def identical_traces(folder: Path, start: float) -> tuple[float, int]:
@@ -51,9 +50,8 @@ def main() -> None:
         "tracesim": np.where(present, column["tracesim"], -np.inf),
     }
 
-    session = onnxruntime.InferenceSession(str(WEIGHTS / "scorer.onnx"))
     shipped = np.full(present.shape, -np.inf, dtype=np.float32)
-    shipped[present] = session.run(None, {"features": features[present]})[0]
+    shipped[present] = ModelScorer().probabilities(features[present])
     scores["shipped model (faults + NetBeans links)"] = shipped
 
     tokens = torch.zeros(len(data.signatures), 1)

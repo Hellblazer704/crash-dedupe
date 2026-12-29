@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     """Needed for everything except sending events. There is no default on purpose."""
 
     scorer: str = "auto"
-    """auto, tracesim or model. auto uses the model when onnxruntime is installed."""
+    """auto, tracesim or model. auto uses the model when NumPy is installed."""
 
     stream: str = "crash-dedupe:events"
     max_backlog: int = Field(default=100_000, gt=0)

@@ -19,7 +19,7 @@ HERE = Path(__file__).parent
 
 @pytest.fixture(scope="module")
 def model():
-    pytest.importorskip("onnxruntime")
+    pytest.importorskip("numpy")
     return load_scorer("model")
 
 

@@ -6,20 +6,25 @@ import json
 from collections.abc import Sequence
 from importlib.resources import files
 from importlib.util import find_spec
+from typing import TYPE_CHECKING
 
 from .features import PAIR_FEATURES, pair_features
 from .matcher import Scorer, TraceSimScorer
 from .normalize import Signature
 from .similarity import Alignment, FrameStats
 
+if TYPE_CHECKING:
+    import numpy as np
+    from numpy.typing import NDArray
+
 
 class ModelScorer:
-    """Runs the exported network on the features of each candidate pair."""
+    """Runs the trained network on the features of each candidate pair."""
 
     name = "model"
 
     def __init__(self, attach: float | None = None, suggest: float | None = None) -> None:
-        import onnxruntime
+        import numpy as np
 
         folder = files("crash_dedupe") / "weights"
         card = json.loads((folder / "scorer.json").read_text())
@@ -28,12 +33,20 @@ class ModelScorer:
         self.name = f"model-{card['version']}"
         self.attach = card["attach"] if attach is None else attach
         self.suggest = card["suggest"] if suggest is None else suggest
-        options = onnxruntime.SessionOptions()
-        # The network is tiny. Handing it to a thread pool costs more than running it.
-        options.intra_op_num_threads = 1
-        self._session = onnxruntime.InferenceSession(
-            (folder / "scorer.onnx").read_bytes(), options, providers=["CPUExecutionProvider"]
-        )
+        with (folder / "scorer.npz").open("rb") as file:
+            arrays = np.load(file, allow_pickle=False)
+            self._layers = [(arrays[f"weight_{i}"], arrays[f"bias_{i}"]) for i in range(3)]
+
+    def probabilities(self, features: NDArray[np.float32]) -> NDArray[np.float32]:
+        """Three small matrix products, which don't justify an inference runtime."""
+        import numpy as np
+
+        x = features
+        for weight, bias in self._layers[:-1]:
+            x = np.maximum(x @ weight.T + bias, 0)
+        weight, bias = self._layers[-1]
+        result: NDArray[np.float32] = 1 / (1 + np.exp(-(x @ weight.T + bias)[:, 0]))
+        return result
 
     def scores(
         self,
@@ -48,15 +61,14 @@ class ModelScorer:
             [pair_features(new, k, stats, a) for k, a in zip(known, alignments, strict=True)],
             dtype=np.float32,
         )
-        (probabilities,) = self._session.run(None, {"features": features})
-        return [float(p) for p in probabilities]
+        return [float(p) for p in self.probabilities(features)]
 
 
 def load_scorer(
     name: str = "auto", attach: float | None = None, suggest: float | None = None
 ) -> Scorer:
     if name == "auto":
-        name = "model" if find_spec("onnxruntime") else "tracesim"
+        name = "model" if find_spec("numpy") else "tracesim"
     if name == "model":
         return ModelScorer(attach, suggest)
     if name == "tracesim":

@@ -1,47 +1,47 @@
-"""Write the scorer to the package as ONNX, with a card that says how it was made."""
+"""Write the scorer to the package as plain arrays, with a card that says how it was made."""
 
 from __future__ import annotations
 
 import json
-import warnings
 from pathlib import Path
 
+import numpy as np
 import torch
 from network import Head
-from torch import nn
 
 from crash_dedupe.features import PAIR_FEATURES
+from crash_dedupe.model import ModelScorer
 
 WEIGHTS = Path(__file__).resolve().parents[1] / "src/crash_dedupe/weights"
-
-
-class Probability(nn.Module):
-    def __init__(self, head: Head) -> None:
-        super().__init__()
-        self.head = head
-
-    def forward(self, features: torch.Tensor) -> torch.Tensor:
-        empty = features[:, :0]
-        return self.head(empty, empty, features).sigmoid()
 
 
 def write_model(head: Head, **card: object) -> None:
     head.eval()
     WEIGHTS.mkdir(exist_ok=True)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        torch.onnx.export(
-            Probability(head),
-            (torch.zeros(2, len(PAIR_FEATURES)),),
-            str(WEIGHTS / "scorer.onnx"),
-            input_names=["features"],
-            output_names=["probability"],
-            dynamic_axes={"features": {0: "pairs"}, "probability": {0: "pairs"}},
-            dynamo=False,
-        )
-    write_card(features=PAIR_FEATURES, **card)
+    first, second, last = (m for m in head.layers if isinstance(m, torch.nn.Linear))
+    with torch.no_grad():
+        # Once training is over, normalising the input is a fixed scale and shift. Fold it into
+        # the first layer.
+        scale = head.norm.weight / torch.sqrt(head.norm.running_var + head.norm.eps)
+        shift = head.norm.bias - head.norm.running_mean * scale
+        layers = [
+            (first.weight * scale, first.bias + first.weight @ shift),
+            (second.weight, second.bias),
+            (last.weight, last.bias),
+        ]
+        arrays = {}
+        for i, (weight, bias) in enumerate(layers):
+            arrays |= {f"weight_{i}": weight.numpy(), f"bias_{i}": bias.numpy()}
+        np.savez(WEIGHTS / "scorer.npz", **arrays)
+        write_card(**card)
+
+        sample = torch.rand(1000, len(PAIR_FEATURES))
+        empty = sample[:, :0]
+        expected = head(empty, empty, sample).sigmoid().numpy()
+    if not np.allclose(ModelScorer().probabilities(sample.numpy()), expected, atol=1e-5):
+        raise RuntimeError("the exported model gives other answers than the trained one")
 
 
 def write_card(**card: object) -> None:
-    path = WEIGHTS / "scorer.json"
-    path.write_text(json.dumps(card, indent=2) + "\n")
+    text = json.dumps({"features": PAIR_FEATURES, **card}, indent=2)
+    (WEIGHTS / "scorer.json").write_text(text + "\n")

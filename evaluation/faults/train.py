@@ -27,8 +27,6 @@ from network import Head, choice_loss, ranking_loss
 from replay import Replay
 from train_netbeans import score
 
-from crash_dedupe.features import PAIR_FEATURES
-
 VALIDATION = ["lark", "marshmallow", "parso"]
 
 
@@ -145,7 +143,7 @@ def main() -> None:
     write_model(head, **card)
     card["attach"] = choose_threshold(folder, "model")
     card["suggest"] = round(card["attach"] / 2, 3)
-    write_card(features=PAIR_FEATURES, **card)
+    write_card(**card)
     print(f"model attaches at {card['attach']}")
     print(f"tracesim would attach at {choose_threshold(folder, 'tracesim')}")
 
