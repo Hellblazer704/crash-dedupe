@@ -108,10 +108,10 @@ workers and the load generator all on that one machine.
 That load has 50,000 events with 500 distinct traces. New traces are the expensive part. In a
 separate run with one connection and real NetBeans traces:
 
-| Distinct traces in the project | 1,700 | 6,400 | 12,300 | 23,800 |
-|---|---:|---:|---:|---:|
-| ms for a new trace | 6.3 | 9.4 | 10.2 | 8.4 |
-| ms for a trace seen before | 0.21 | 0.23 | 0.23 | 0.18 |
+| Distinct traces in the project | 1,700 | 6,400 | 12,300 | 20,400 | 23,800 |
+|---|---:|---:|---:|---:|---:|
+| ms for a new trace | 6.3 | 9.4 | 10.2 | 11.4 | 8.4 |
+| ms for a trace seen before | 0.21 | 0.23 | 0.23 | 0.23 | 0.18 |
 
 Reproduce these with `benchmarks/load.py` and `benchmarks/growth.py`.
 
@@ -199,10 +199,13 @@ Give each event an `event_id` if you retry. The same id is stored once.
 The full reference is at `/docs` on a running server. Settings are the environment variables in
 [config.py](src/crash_dedupe/service/config.py).
 
-Installed without Docker, the service needs PostgreSQL, Redis and
-`pip install "crash-dedupe[service,model] @ git+https://github.com/Hellblazer704/crash-dedupe"`.
-Then run `crash-dedupe serve` and `crash-dedupe worker`. The web page is built separately, with
-`npm ci && npm run build` in `ui/`.
+Without Docker, the service needs PostgreSQL, Redis and Node to build the web page. In a clone:
+
+```bash
+(cd ui && npm ci && npm run build)
+pip install ".[service,model]"
+crash-dedupe serve     # and, in another terminal: crash-dedupe worker
+```
 
 ### Use it as a library
 
