@@ -62,7 +62,7 @@ The first row is the reason the fault injection exists. On NetBeans alone the mo
 "Same exception type and same top three frames" was meant as the baseline to beat. On the held-out
 Python crashes the model hides about as few crashes and scatters more. Before looking at further
 data we agreed on a test: the rule becomes the default if it does as well or better on all three of
-a reviewer's web apps, in Python, Java and Node. It did. Those apps are small and share one design,
+the web apps from our own review, in Python, Java and Node. It did. Those apps are small and share one design,
 so this is modest evidence, but nothing we have with known causes points the other way.
 
 The model stays as an option, because it is clearly better at telling new bugs from known ones on
@@ -88,7 +88,7 @@ themselves. TraceSim's threshold is chosen in the same way, so the comparison is
 
 ### A mistake in our own data
 
-A reviewer repeated the evaluation and got other numbers. Looking for the reason, we found four
+When we reviewed the project, repeating the evaluation gave other numbers. Looking for the reason, we found four
 faults in the way we collected crashes.
 
 - **Tests that fail anyway.** A few tests failed without any fault. Their crashes were blamed on

@@ -2,6 +2,7 @@
 
 import json
 import random
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -64,3 +65,9 @@ def test_features_have_names_and_sane_values():
     assert same["common_prefix"] == same["same_type"] == 1
     assert different["same_first_frame"] == 0
     assert different["tracesim"] < 0.2
+
+
+def test_without_numpy_the_message_says_what_to_install(monkeypatch):
+    monkeypatch.setitem(sys.modules, "numpy", None)
+    with pytest.raises(ModuleNotFoundError, match="pip install"):
+        load_scorer("model")

@@ -68,8 +68,8 @@ Nine packages train the model, three pick its threshold, and these four were hel
 | Our trained model | 5% / 64% | 3% / 50% | 11% / 47% | 2% / 28% | **5.1% / 47.2%** |
 
 - **The simple rule wins here.** "Type + top 3 frames" hides about as few crashes as the model and
-  scatters far fewer. An independent check with three small web apps in Python, Java and Node, not
-  part of this repository, pointed the same way. That is why the rule is the default.
+  scatters far fewer. A separate check we made with three small web apps in Python, Java and Node,
+  not part of this repository, pointed the same way. That is why the rule is the default.
 - The model hides fewer crashes than TraceSim, the published method it builds on, and scatters
   about as many.
 - No method can do better on hidden crashes than the first row. There, different bugs left

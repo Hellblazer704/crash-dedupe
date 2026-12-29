@@ -25,7 +25,11 @@ class ModelScorer:
     name = "model"
 
     def __init__(self, attach: float | None = None, suggest: float | None = None) -> None:
-        import numpy as np
+        try:
+            import numpy as np
+        except ModuleNotFoundError as error:
+            text = 'the model needs NumPy: pip install "crash-dedupe[model]"'
+            raise ModuleNotFoundError(text) from error
 
         folder = files("crash_dedupe") / "weights"
         card = json.loads((folder / "scorer.json").read_text())

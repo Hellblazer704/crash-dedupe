@@ -184,9 +184,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     )
     try:
         code = args.run(args)
-    except (OSError, ParseError) as error:
-        print(f"crash-dedupe: {error}", file=sys.stderr)
-        code = 2
     except BrokenPipeError:
         code = 0
+    except (OSError, ParseError, ModuleNotFoundError) as error:
+        print(f"crash-dedupe: {error}", file=sys.stderr)
+        code = 2
     sys.exit(code)
