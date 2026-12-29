@@ -1,0 +1,9 @@
+*
+!pyproject.toml
+!README.md
+!LICENSE
+!src
+!ui
+ui/node_modules
+src/crash_dedupe/service/static
+**/__pycache__

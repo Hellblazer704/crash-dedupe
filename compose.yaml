@@ -1,0 +1,48 @@
+services:
+  api:
+    build: .
+    environment: &environment
+      CRASH_DEDUPE_DATABASE_URL: postgresql://postgres:local@postgres/crash_dedupe
+      CRASH_DEDUPE_REDIS_URL: redis://redis:6379/0
+      CRASH_DEDUPE_ADMIN_TOKEN: ${CRASH_DEDUPE_ADMIN_TOKEN:?set it to a random string of 16 characters or more}
+    # Only this computer can reach it. Put a proxy with TLS in front before you open it up.
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: &depends
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/readyz')"]
+      interval: 3s
+      retries: 20
+
+  worker:
+    build: .
+    command: ["crash-dedupe", "worker"]
+    environment: *environment
+    depends_on: *depends
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: local
+      POSTGRES_DB: crash_dedupe
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d crash_dedupe"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7
+    # An accepted event lives only here until a worker stores it, so write it to disk.
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes: ["redis:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  postgres:
+  redis:

@@ -1,0 +1,587 @@
+2026-12-29 04:15:09,833 ERROR order 0 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 41, in reorder
+    checkout(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 31, in checkout
+    discount(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in total
+    return sum(price(i) for i in items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in <genexpr>
+    return sum(price(i) for i in items)
+               ~~~~~^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 15, in price
+    return PRICES[item]  # bug 2: unknown products are not handled
+           ~~~~~~^^^^^^
+KeyError: 'hat'
+2026-12-29 04:15:09,838 ERROR order 1 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 31, in checkout
+    discount(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~
+ZeroDivisionError: division by zero
+2026-12-29 04:15:09,839 ERROR order 2 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 37, in preview
+    return discount(items, customer)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~
+ZeroDivisionError: division by zero
+2026-12-29 04:15:09,839 ERROR order 3 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 37, in preview
+    return discount(items, customer)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~
+ZeroDivisionError: division by zero
+2026-12-29 04:15:09,840 ERROR order 4 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 37, in preview
+    return discount(items, customer)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~
+ZeroDivisionError: division by zero
+2026-12-29 04:15:09,840 INFO order 5 ok
+2026-12-29 04:15:09,840 INFO order 6 ok
+2026-12-29 04:15:09,840 INFO order 7 ok
+2026-12-29 04:15:09,840 ERROR order 8 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 41, in reorder
+    checkout(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 31, in checkout
+    discount(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~
+ZeroDivisionError: division by zero
+2026-12-29 04:15:09,840 INFO order 9 ok
+2026-12-29 04:15:09,840 INFO order 10 ok
+2026-12-29 04:15:09,840 INFO order 11 ok
+2026-12-29 04:15:09,840 INFO order 12 ok
+2026-12-29 04:15:09,841 ERROR order 13 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 45, in nightly_report
+    return total(items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in total
+    return sum(price(i) for i in items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in <genexpr>
+    return sum(price(i) for i in items)
+               ~~~~~^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 15, in price
+    return PRICES[item]  # bug 2: unknown products are not handled
+           ~~~~~~^^^^^^
+KeyError: 'hat'
+2026-12-29 04:15:09,841 INFO order 14 ok
+2026-12-29 04:15:09,841 INFO order 15 ok
+2026-12-29 04:15:09,841 ERROR order 16 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 41, in reorder
+    checkout(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 33, in checkout
+    reserve(item)
+    ~~~~~~~^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 27, in reserve
+    STOCK[item]["left"] -= 1
+    ~~~~~~~~~~~^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+2026-12-29 04:15:09,841 ERROR order 17 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 31, in checkout
+    discount(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in total
+    return sum(price(i) for i in items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in <genexpr>
+    return sum(price(i) for i in items)
+               ~~~~~^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 15, in price
+    return PRICES[item]  # bug 2: unknown products are not handled
+           ~~~~~~^^^^^^
+KeyError: 'hat'
+2026-12-29 04:15:09,842 ERROR order 18 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 33, in checkout
+    reserve(item)
+    ~~~~~~~^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 27, in reserve
+    STOCK[item]["left"] -= 1
+    ~~~~~~~~~~~^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+2026-12-29 04:15:09,842 ERROR order 19 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 41, in reorder
+    checkout(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 33, in checkout
+    reserve(item)
+    ~~~~~~~^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 27, in reserve
+    STOCK[item]["left"] -= 1
+    ~~~~~~~~~~~^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+2026-12-29 04:15:09,842 ERROR order 20 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 31, in checkout
+    discount(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in total
+    return sum(price(i) for i in items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in <genexpr>
+    return sum(price(i) for i in items)
+               ~~~~~^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 15, in price
+    return PRICES[item]  # bug 2: unknown products are not handled
+           ~~~~~~^^^^^^
+KeyError: 'hat'
+2026-12-29 04:15:09,843 INFO order 21 ok
+2026-12-29 04:15:09,843 ERROR order 22 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 37, in preview
+    return discount(items, customer)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in total
+    return sum(price(i) for i in items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in <genexpr>
+    return sum(price(i) for i in items)
+               ~~~~~^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 15, in price
+    return PRICES[item]  # bug 2: unknown products are not handled
+           ~~~~~~^^^^^^
+KeyError: 'hat'
+2026-12-29 04:15:09,843 INFO order 23 ok
+2026-12-29 04:15:09,843 INFO order 24 ok
+2026-12-29 04:15:09,843 ERROR order 25 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 45, in nightly_report
+    return total(items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in total
+    return sum(price(i) for i in items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in <genexpr>
+    return sum(price(i) for i in items)
+               ~~~~~^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 15, in price
+    return PRICES[item]  # bug 2: unknown products are not handled
+           ~~~~~~^^^^^^
+KeyError: 'hat'
+2026-12-29 04:15:09,844 INFO order 26 ok
+2026-12-29 04:15:09,844 INFO order 27 ok
+2026-12-29 04:15:09,844 INFO order 28 ok
+2026-12-29 04:15:09,844 ERROR order 29 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 41, in reorder
+    checkout(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 31, in checkout
+    discount(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in total
+    return sum(price(i) for i in items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in <genexpr>
+    return sum(price(i) for i in items)
+               ~~~~~^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 15, in price
+    return PRICES[item]  # bug 2: unknown products are not handled
+           ~~~~~~^^^^^^
+KeyError: 'hat'
+2026-12-29 04:15:09,844 ERROR order 30 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 45, in nightly_report
+    return total(items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in total
+    return sum(price(i) for i in items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in <genexpr>
+    return sum(price(i) for i in items)
+               ~~~~~^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 15, in price
+    return PRICES[item]  # bug 2: unknown products are not handled
+           ~~~~~~^^^^^^
+KeyError: 'hat'
+2026-12-29 04:15:09,845 INFO order 31 ok
+2026-12-29 04:15:09,845 ERROR order 32 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 31, in checkout
+    discount(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in total
+    return sum(price(i) for i in items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in <genexpr>
+    return sum(price(i) for i in items)
+               ~~~~~^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 15, in price
+    return PRICES[item]  # bug 2: unknown products are not handled
+           ~~~~~~^^^^^^
+KeyError: 'hat'
+2026-12-29 04:15:09,845 ERROR order 33 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 37, in preview
+    return discount(items, customer)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~
+ZeroDivisionError: division by zero
+2026-12-29 04:15:09,845 INFO order 34 ok
+2026-12-29 04:15:09,846 INFO order 35 ok
+2026-12-29 04:15:09,846 ERROR order 36 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 37, in preview
+    return discount(items, customer)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in total
+    return sum(price(i) for i in items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in <genexpr>
+    return sum(price(i) for i in items)
+               ~~~~~^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 15, in price
+    return PRICES[item]  # bug 2: unknown products are not handled
+           ~~~~~~^^^^^^
+KeyError: 'hat'
+2026-12-29 04:15:09,846 INFO order 37 ok
+2026-12-29 04:15:09,846 INFO order 38 ok
+2026-12-29 04:15:09,846 ERROR order 39 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 41, in reorder
+    checkout(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 33, in checkout
+    reserve(item)
+    ~~~~~~~^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 27, in reserve
+    STOCK[item]["left"] -= 1
+    ~~~~~~~~~~~^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+2026-12-29 04:15:09,846 ERROR order 40 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 31, in checkout
+    discount(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in total
+    return sum(price(i) for i in items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in <genexpr>
+    return sum(price(i) for i in items)
+               ~~~~~^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 15, in price
+    return PRICES[item]  # bug 2: unknown products are not handled
+           ~~~~~~^^^^^^
+KeyError: 'hat'
+2026-12-29 04:15:09,847 ERROR order 41 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 37, in preview
+    return discount(items, customer)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in total
+    return sum(price(i) for i in items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in <genexpr>
+    return sum(price(i) for i in items)
+               ~~~~~^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 15, in price
+    return PRICES[item]  # bug 2: unknown products are not handled
+           ~~~~~~^^^^^^
+KeyError: 'hat'
+2026-12-29 04:15:09,847 ERROR order 42 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 33, in checkout
+    reserve(item)
+    ~~~~~~~^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 27, in reserve
+    STOCK[item]["left"] -= 1
+    ~~~~~~~~~~~^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+2026-12-29 04:15:09,847 INFO order 43 ok
+2026-12-29 04:15:09,847 INFO order 44 ok
+2026-12-29 04:15:09,847 INFO order 45 ok
+2026-12-29 04:15:09,848 ERROR order 46 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 37, in preview
+    return discount(items, customer)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~
+ZeroDivisionError: division by zero
+2026-12-29 04:15:09,848 ERROR order 47 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 33, in checkout
+    reserve(item)
+    ~~~~~~~^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 27, in reserve
+    STOCK[item]["left"] -= 1
+    ~~~~~~~~~~~^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+2026-12-29 04:15:09,848 ERROR order 48 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 41, in reorder
+    checkout(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 31, in checkout
+    discount(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in total
+    return sum(price(i) for i in items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in <genexpr>
+    return sum(price(i) for i in items)
+               ~~~~~^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 15, in price
+    return PRICES[item]  # bug 2: unknown products are not handled
+           ~~~~~~^^^^^^
+KeyError: 'hat'
+2026-12-29 04:15:09,849 INFO order 49 ok
+2026-12-29 04:15:09,849 ERROR order 50 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 37, in preview
+    return discount(items, customer)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~
+ZeroDivisionError: division by zero
+2026-12-29 04:15:09,849 ERROR order 51 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 45, in nightly_report
+    return total(items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in total
+    return sum(price(i) for i in items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in <genexpr>
+    return sum(price(i) for i in items)
+               ~~~~~^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 15, in price
+    return PRICES[item]  # bug 2: unknown products are not handled
+           ~~~~~~^^^^^^
+KeyError: 'hat'
+2026-12-29 04:15:09,849 ERROR order 52 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 31, in checkout
+    discount(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in total
+    return sum(price(i) for i in items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in <genexpr>
+    return sum(price(i) for i in items)
+               ~~~~~^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 15, in price
+    return PRICES[item]  # bug 2: unknown products are not handled
+           ~~~~~~^^^^^^
+KeyError: 'hat'
+2026-12-29 04:15:09,850 ERROR order 53 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 45, in nightly_report
+    return total(items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in total
+    return sum(price(i) for i in items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in <genexpr>
+    return sum(price(i) for i in items)
+               ~~~~~^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 15, in price
+    return PRICES[item]  # bug 2: unknown products are not handled
+           ~~~~~~^^^^^^
+KeyError: 'hat'
+2026-12-29 04:15:09,850 ERROR order 54 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 31, in checkout
+    discount(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in total
+    return sum(price(i) for i in items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in <genexpr>
+    return sum(price(i) for i in items)
+               ~~~~~^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 15, in price
+    return PRICES[item]  # bug 2: unknown products are not handled
+           ~~~~~~^^^^^^
+KeyError: 'hat'
+2026-12-29 04:15:09,850 ERROR order 55 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 45, in nightly_report
+    return total(items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in total
+    return sum(price(i) for i in items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in <genexpr>
+    return sum(price(i) for i in items)
+               ~~~~~^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 15, in price
+    return PRICES[item]  # bug 2: unknown products are not handled
+           ~~~~~~^^^^^^
+KeyError: 'hat'
+2026-12-29 04:15:09,851 ERROR order 56 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 37, in preview
+    return discount(items, customer)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in total
+    return sum(price(i) for i in items)
+  File "/home/user/crash-dedupe/examples/make_log.py", line 19, in <genexpr>
+    return sum(price(i) for i in items)
+               ~~~~~^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 15, in price
+    return PRICES[item]  # bug 2: unknown products are not handled
+           ~~~~~~^^^^^^
+KeyError: 'hat'
+2026-12-29 04:15:09,851 INFO order 57 ok
+2026-12-29 04:15:09,851 ERROR order 58 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 41, in reorder
+    checkout(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 31, in checkout
+    discount(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~
+ZeroDivisionError: division by zero
+2026-12-29 04:15:09,852 ERROR order 59 failed
+Traceback (most recent call last):
+  File "/home/user/crash-dedupe/examples/make_log.py", line 55, in <module>
+    entry(cart, customer)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 31, in checkout
+    discount(items, customer)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/crash-dedupe/examples/make_log.py", line 23, in discount
+    return total(items) / customer["orders"]  # bug 3: new customers have no orders
+           ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~
+ZeroDivisionError: division by zero
