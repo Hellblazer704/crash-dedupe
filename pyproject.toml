@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "crash-dedupe"
+version = "0.1.0"
+description = "Group stack traces into distinct bugs, explain every merge, and undo the wrong ones."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Srisailesh" }]
+requires-python = ">=3.11"
+keywords = ["stack-trace", "crash-reporting", "deduplication", "error-tracking", "observability"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Bug Tracking",
+  "Typing :: Typed",
+]
+dependencies = []
+
+[project.optional-dependencies]
+model = ["numpy>=1.26", "onnxruntime>=1.18"]
+service = [
+  "fastapi>=0.115",
+  "uvicorn>=0.30",
+  "psycopg[binary,pool]>=3.2",
+  "redis>=5.0",
+  "pydantic-settings>=2.4",
+]
+train = ["numpy>=1.26", "torch>=2.4", "onnx>=1.16", "onnxruntime>=1.18"]
+dev = ["pytest>=8", "hypothesis>=6.100", "httpx>=0.27", "ruff>=0.6", "mypy>=1.11"]
+
+[project.scripts]
+crash-dedupe = "crash_dedupe.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/crash_dedupe"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+files = ["src/crash_dedupe"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["service: needs PostgreSQL and Redis"]
