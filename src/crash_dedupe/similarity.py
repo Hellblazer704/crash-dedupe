@@ -23,25 +23,29 @@ from dataclasses import dataclass, field
 class Weights:
     """Frame weight = position ** -alpha * sigmoid(beta * (rarity - gamma))."""
 
-    alpha: float = 0.6
+    alpha: float = 1.0
     beta: float = 8.0
     gamma: float = 0.35
 
 
 @dataclass(slots=True)
 class FrameStats:
-    """How many signatures contain each frame."""
+    """How many groups contain each frame.
 
-    signatures: int = 0
+    Groups and not signatures: a bug with fifty variants would otherwise make its own frames look
+    common, and the fifty-first variant would no longer match it.
+    """
+
+    groups: int = 0
     counts: Mapping[str, int] = field(default_factory=dict)
 
     def rarity(self, frame: str) -> float:
         """Inverse document frequency scaled to 0..1.
 
-        Plain IDF grows with the number of traces, so a cut-off tuned on a large project would be
+        Plain IDF grows with the number of groups, so a cut-off tuned on a large project would be
         wrong for a new one. Dividing by the largest possible value removes most of that effect.
         """
-        total = self.signatures + 1
+        total = self.groups + 1
         if total <= 2:
             return 1.0
         return math.log(total / max(1, self.counts.get(frame, 0))) / math.log(total)

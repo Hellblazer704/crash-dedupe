@@ -1,3 +1,5 @@
+import itertools
+
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
@@ -36,7 +38,7 @@ def test_matches_the_published_edit_distance(left, right):
     # The explanation is a real common subsequence and adds up to the score.
     pairs = sorted((m.left, m.right) for m in result.matches)
     assert all(left[i] == right[j] for i, j in pairs)
-    assert all(a[0] < b[0] and a[1] < b[1] for a, b in zip(pairs, pairs[1:], strict=False))
+    assert all(a[0] < b[0] and a[1] < b[1] for a, b in itertools.pairwise(pairs))
     assert sum(m.weight for m in result.matches) == pytest.approx(result.score)
 
 
