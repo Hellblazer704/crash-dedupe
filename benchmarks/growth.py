@@ -34,7 +34,8 @@ def text(report: netbeans.Report) -> str:
     lines = "".join(f"\n\tat {f.function}(F.java:1)" for f in root.frames)
     # A few types in the data are scraps of text. Make them look like a Java type.
     kind = root.type if "." in root.type else f"unknown.{root.type or 'Error'}"
-    return f"{kind}: {root.message.splitlines()[0] if root.message else ''}{lines}"
+    message = root.message.replace("\x00", "").split("\n")[0]  # the API removes NUL as well
+    return f"{kind}: {message}{lines}"
 
 
 def main() -> None:

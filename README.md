@@ -98,7 +98,20 @@ the same bug.
 Four cores of an Intel Xeon at 2.30 GHz, 15 GB of memory, with PostgreSQL 16, Redis 7, the API, the
 workers and the load generator all on that one machine.
 
-@@SPEED@@
+| | |
+|---|---:|
+| Events the API accepts, 50 in a request | 4,000 to 4,400 per second |
+| Time for such a request | 50% within 99 ms, 99% within 155 ms |
+| Events stored, one worker | 1,470 per second |
+| Events stored, three workers | 2,940 per second |
+
+That load has 50,000 events with 500 distinct traces. New traces are the expensive part. In a
+separate run with one connection and real NetBeans traces:
+
+| Distinct traces in the project | 1,700 | 6,400 | 12,300 | 23,800 |
+|---|---:|---:|---:|---:|
+| ms for a new trace | 6.3 | 9.4 | 10.2 | 8.4 |
+| ms for a trace seen before | 0.21 | 0.23 | 0.23 | 0.18 |
 
 Reproduce these with `benchmarks/load.py` and `benchmarks/growth.py`.
 
@@ -185,6 +198,11 @@ Give each event an `event_id` if you retry. The same id is stored once.
 
 The full reference is at `/docs` on a running server. Settings are the environment variables in
 [config.py](src/crash_dedupe/service/config.py).
+
+Installed without Docker, the service needs PostgreSQL, Redis and
+`pip install "crash-dedupe[service,model] @ git+https://github.com/Hellblazer704/crash-dedupe"`.
+Then run `crash-dedupe serve` and `crash-dedupe worker`. The web page is built separately, with
+`npm ci && npm run build` in `ui/`.
 
 ### Use it as a library
 
