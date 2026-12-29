@@ -17,6 +17,7 @@ import math
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 PRIOR_GROUPS = 20
 
@@ -53,6 +54,29 @@ class FrameStats:
         return math.log(total / max(1, self.counts.get(frame, 0))) / math.log(total)
 
 
+class Snapshot(FrameStats):
+    """Frame statistics that no longer change, so each frame's importance is computed once.
+
+    One decision compares a trace with up to 50 others that share most of their frames.
+    """
+
+    __slots__ = ("_importance", "_rarity")
+
+    def __init__(self, stats: FrameStats) -> None:
+        super().__init__(stats.groups, stats.counts)
+        self._rarity: dict[str, float] = {}
+        self._importance: dict[Weights, dict[str, float]] = {}
+
+    def rarity(self, frame: str) -> float:
+        value = self._rarity.get(frame)
+        if value is None:
+            value = self._rarity[frame] = FrameStats.rarity(self, frame)
+        return value
+
+    def importance(self, weights: Weights) -> dict[str, float]:
+        return self._importance.setdefault(weights, {})
+
+
 @dataclass(frozen=True, slots=True)
 class Match:
     left: int
@@ -67,12 +91,22 @@ class Alignment:
     """Matched positions in both traces, most important first."""
 
 
+@lru_cache
+def _nearness(alpha: float, length: int) -> tuple[float, ...]:
+    """How much each position counts: less the further it is from the failing call."""
+    return tuple((i + 1) ** -alpha for i in range(length))
+
+
 def frame_weights(frames: Sequence[str], stats: FrameStats, weights: Weights) -> list[float]:
-    return [
-        (i + 1) ** -weights.alpha
-        / (1 + math.exp(-weights.beta * (stats.rarity(frame) - weights.gamma)))
-        for i, frame in enumerate(frames)
-    ]
+    known = stats.importance(weights) if isinstance(stats, Snapshot) else {}
+    result = []
+    for frame, near in zip(frames, _nearness(weights.alpha, len(frames)), strict=False):
+        value = known.get(frame)
+        if value is None:
+            value = 1 / (1 + math.exp(-weights.beta * (stats.rarity(frame) - weights.gamma)))
+            known[frame] = value
+        result.append(near * value)
+    return result
 
 
 def align(

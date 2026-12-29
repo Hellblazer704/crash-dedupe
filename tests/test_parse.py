@@ -47,6 +47,21 @@ def test_java_native_and_unknown_source():
     assert [(f.function, f.file) for f in frames] == [("a.B.c", None), ("a.B.d", None)]
 
 
+def test_java_modules_class_loaders_and_lambdas():
+    frames = [
+        ("java.base@17.0.1/java.util.List.get", "java.util.List.get"),
+        ("app//com.acme.Api.get", "com.acme.Api.get"),
+        ("com.acme.Api$$Lambda$2/1100277623.run", "com.acme.Api$$Lambda$2/1100277623.run"),
+        (
+            "com.acme.Api$$Lambda/0x0000000800c03000.run",
+            "com.acme.Api$$Lambda/0x0000000800c03000.run",
+        ),
+        ("com.acme.Api.<init>", "com.acme.Api.<init>"),
+    ]
+    text = "java.lang.Error" + "".join(f"\n\tat {line}(A.java:1)" for line, _ in frames)
+    assert [f.function for f in parse(text).root.frames] == [name for _, name in frames]
+
+
 def test_real_python_traceback(tmp_path):
     script = tmp_path / "app.py"
     script.write_text(

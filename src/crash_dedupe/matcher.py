@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Literal, Protocol
 
 from .normalize import Signature
-from .similarity import Alignment, FrameStats, Weights, align, frame_weights
+from .similarity import Alignment, FrameStats, Snapshot, Weights, align, frame_weights
 
 EXPLAINED_FRAMES = 20
 
@@ -74,6 +74,7 @@ def decide(
     if not known or not new.frames:
         return Decision("new", None, 0.0)
     weights = Weights()
+    stats = Snapshot(stats)
     mine = frame_weights(new.frames, stats, weights)
     alignments = [
         align(new.frames, k.frames, mine, frame_weights(k.frames, stats, weights)) for k in known

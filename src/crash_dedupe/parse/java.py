@@ -8,8 +8,9 @@ from collections.abc import Sequence
 from ..trace import ExceptionInfo, Frame, StackTrace
 
 # "at java.base/java.util.List.get(List.java:12)". There is never a space before the bracket,
-# which is what tells these lines apart from V8's "at fn (file.js:1:2)".
-_FRAME = re.compile(r"^\s*at\s+(?:[\w.\-@]*/)*(?P<function>[^\s()/]+)\((?P<where>[^()]*)\)")
+# which is what tells these lines apart from V8's "at fn (file.js:1:2)". A slash also occurs in
+# the names of lambda classes, "a.B$$Lambda$2/110027.run", and there it is part of the name.
+_FRAME = re.compile(r"^\s*at\s+(?:[\w.\-@]*/)*(?P<function>[^\s()]+)\((?P<where>[^()]*)\)")
 _WHERE = re.compile(r"^(?P<file>[^:]+)(?::(?P<line>\d+))?$")
 _TYPE = r"(?:[A-Za-z_]\w*\.)+[A-Za-z_$][\w$]*"
 # Logging prefixes and `Exception in thread "main"` may come before the type.
