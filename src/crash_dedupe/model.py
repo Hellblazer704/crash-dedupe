@@ -9,13 +9,15 @@ from importlib.util import find_spec
 from typing import TYPE_CHECKING
 
 from .features import PAIR_FEATURES, pair_features
-from .matcher import Scorer, TraceSimScorer
+from .matcher import Scorer, TopFramesScorer, TraceSimScorer
 from .normalize import Signature
 from .similarity import Alignment, FrameStats
 
 if TYPE_CHECKING:
     import numpy as np
     from numpy.typing import NDArray
+
+SCORERS = ("auto", "model", "tracesim", "top-frames")
 
 
 class ModelScorer:
@@ -71,9 +73,10 @@ def load_scorer(
         name = "model" if find_spec("numpy") else "tracesim"
     if name == "model":
         return ModelScorer(attach, suggest)
-    if name == "tracesim":
-        base = TraceSimScorer()
-        return TraceSimScorer(
-            base.attach if attach is None else attach, base.suggest if suggest is None else suggest
-        )
-    raise ValueError(f"unknown scorer {name!r}, choose auto, tracesim or model")
+    simple = {"tracesim": TraceSimScorer, "top-frames": TopFramesScorer}
+    if name not in simple:
+        raise ValueError(f"unknown scorer {name!r}, choose {', '.join(SCORERS)}")
+    base = simple[name]()
+    return simple[name](
+        base.attach if attach is None else attach, base.suggest if suggest is None else suggest
+    )

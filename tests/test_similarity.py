@@ -1,9 +1,14 @@
 import itertools
+import json
+from pathlib import Path
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from crash_dedupe import parse, signature
+from crash_dedupe.grouper import Grouper
+from crash_dedupe.model import load_scorer
 from crash_dedupe.similarity import FrameStats, Weights, align, compare, frame_weights
 
 frames = st.lists(st.sampled_from("abcdef"), min_size=1, max_size=12)
@@ -58,3 +63,14 @@ def test_rare_and_top_frames_count_for_more():
 def test_no_common_frames():
     assert compare("ab", "cd", STATS).score == 0
     assert compare("", "", STATS).score == 0
+
+
+def test_top_frames_rule_on_known_crashes_equals_grouping_by_key():
+    lines = (Path(__file__).parent / "data/sqlparse_crashes.jsonl").read_text().splitlines()
+    grouper, groups = Grouper(load_scorer("top-frames")), {}
+    for line in lines:
+        trace = parse(json.loads(line)["trace"])
+        s = signature(trace)
+        groups.setdefault((s.types, s.frames[:3]), set()).add(grouper.add(trace).id)
+    assert all(len(ids) == 1 for ids in groups.values())
+    assert len(grouper.groups) == len(groups)

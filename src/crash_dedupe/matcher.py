@@ -47,6 +47,33 @@ class TraceSimScorer:
         return [a.score for a in alignments]
 
 
+class TopFramesScorer:
+    """The rule many people write themselves: same exception type and same three top frames.
+
+    If only the type and the top frame agree, that is worth a question to a person.
+    """
+
+    name = "top-frames"
+
+    def __init__(self, attach: float = 1.0, suggest: float = 0.5) -> None:
+        self.attach = attach
+        self.suggest = suggest
+
+    def scores(
+        self,
+        new: Signature,
+        known: Sequence[Signature],
+        alignments: Sequence[Alignment],
+        stats: FrameStats,
+    ) -> list[float]:
+        def score(k: Signature) -> float:
+            if new.types != k.types or new.frames[:1] != k.frames[:1]:
+                return 0.0
+            return 1.0 if new.frames[:3] == k.frames[:3] else 0.5
+
+        return [score(k) for k in known]
+
+
 @dataclass(frozen=True, slots=True)
 class SharedFrame:
     frame: str

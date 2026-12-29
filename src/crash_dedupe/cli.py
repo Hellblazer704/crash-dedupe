@@ -15,7 +15,7 @@ from typing import Any, TextIO
 from . import __version__
 from .grouper import Group, Grouper
 from .matcher import decide
-from .model import load_scorer
+from .model import SCORERS, load_scorer
 from .normalize import signature
 from .parse import ParseError, extract, parse
 from .similarity import FrameStats
@@ -156,7 +156,7 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     group = commands.add_parser("group", help="group the traces found in log files")
     group.add_argument("files", nargs="*", help="log files, or - for standard input")
-    group.add_argument("--scorer", choices=("auto", "tracesim", "model"), default="auto")
+    group.add_argument("--scorer", choices=SCORERS, default="auto")
     group.add_argument("--threshold", type=float, help="merge at or above this score (0 to 1)")
     group.add_argument("--explain", action="store_true", help="show the frames behind each merge")
     group.add_argument("--json", action="store_true")
@@ -166,7 +166,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     compare = commands.add_parser("compare", help="compare two traces and show what they share")
     compare.add_argument("first")
     compare.add_argument("second")
-    compare.add_argument("--scorer", choices=("auto", "tracesim", "model"), default="auto")
+    compare.add_argument("--scorer", choices=SCORERS, default="auto")
     compare.set_defaults(run=_compare)
 
     serve = commands.add_parser("serve", help="run the HTTP API and web page")

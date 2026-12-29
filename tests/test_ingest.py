@@ -9,7 +9,7 @@ import pytest
 
 from conftest import CHECKOUT, SEARCH, WHEN, java
 from crash_dedupe.index import MemoryIndex
-from crash_dedupe.matcher import TraceSimScorer
+from crash_dedupe.matcher import TopFramesScorer, TraceSimScorer
 from crash_dedupe.normalize import Signature
 from crash_dedupe.service import triage
 from crash_dedupe.service.ingest import Event, candidates, write_events
@@ -18,10 +18,10 @@ pytestmark = pytest.mark.service
 SCORER = TraceSimScorer()
 
 
-def write(pool, project, traces, prefix="e", when=WHEN):
+def write(pool, project, traces, prefix="e", when=WHEN, scorer=SCORER):
     events = [Event(project, f"{prefix}{i}", t, when) for i, t in enumerate(traces)]
     with pool.connection() as conn:
-        return write_events(conn, events, SCORER)
+        return write_events(conn, events, scorer)
 
 
 def rows(pool, sql, *args):
@@ -49,6 +49,16 @@ def test_similar_traces_share_a_group_and_the_reason_is_stored(pool, project):
     assert decision["explanation"]["matched_signature"] == first["id"]
     shared = [s["frame"] for s in decision["explanation"]["shared_frames"]]
     assert sorted(shared) == sorted(CHECKOUT)
+
+
+def test_top_frames_rule_merges_on_three_and_asks_on_one(pool, project):
+    same_three = [*CHECKOUT[:3], "a.B.c", "a.B.d"]
+    same_one = [CHECKOUT[0], *SEARCH[1:]]
+    traces = [java(*CHECKOUT), java(*same_three), java(*same_one)]
+    write(pool, project, traces, scorer=TopFramesScorer())
+    first, three, one = signatures(pool, project)
+    assert first["group_id"] == three["group_id"] != one["group_id"]
+    assert len(rows(pool, "SELECT 1 FROM suggestions WHERE project_id = %s", project)) == 1
 
 
 def test_projects_do_not_see_each_other(pool, project):

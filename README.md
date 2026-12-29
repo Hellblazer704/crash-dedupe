@@ -51,8 +51,8 @@ both mistakes, separately:
 ### Crashes with a known cause
 
 We broke one `return` statement at a time in real Python packages, ran each package's own tests
-and kept the tracebacks. The broken line is the true bug. Tests that fail anyway are left out. Nine packages train the model, three pick
-its threshold, and these four were held out:
+and kept the tracebacks. The broken line is the true bug. Tests that fail anyway are left out.
+Nine packages train the model, three pick its threshold, and these four were held out:
 
 | Hidden / scattered | jinja2 | networkx | sqlparse | werkzeug | **Average** |
 |---|---:|---:|---:|---:|---:|
@@ -63,7 +63,8 @@ its threshold, and these four were held out:
 | **crash-dedupe model** | 5% / 64% | 3% / 50% | 11% / 47% | 2% / 28% | **5.1% / 47.2%** |
 
 - **The simple rule wins here.** "Type + top 3 frames" hides about as few crashes as the model and
-  scatters far fewer. If your crashes look like these, use that rule.
+  scatters far fewer. If your crashes look like these, use it: `--scorer top-frames` on the command
+  line, or `CRASH_DEDUPE_SCORER=top-frames` for the service.
 - The model hides fewer crashes than TraceSim, the published method it builds on, and scatters
   about as many.
 - No method can do better on hidden crashes than the first row. There, different bugs left
@@ -277,8 +278,8 @@ python evaluation/faults/score.py data/faults
 
 ## Next
 
-Choosing the model and its threshold on more packages, source maps, retention for old events, an endpoint that accepts events from existing Sentry SDKs,
-and more kinds of injected faults.
+Choosing the model and its threshold on more packages, source maps, retention for old events, an
+endpoint that accepts events from existing Sentry SDKs, and more kinds of injected faults.
 
 ## Credits
 
