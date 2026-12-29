@@ -18,8 +18,8 @@ class Settings(BaseSettings):
     admin_token: SecretStr = Field(min_length=16)
     """Needed for everything except sending events. There is no default on purpose."""
 
-    scorer: str = "auto"
-    """auto, model, tracesim or top-frames. auto uses the model when NumPy is installed."""
+    scorer: str = "top-frames"
+    """top-frames, tracesim or model. The model needs NumPy."""
 
     stream: str = "crash-dedupe:events"
     max_backlog: int = Field(default=100_000, gt=0)

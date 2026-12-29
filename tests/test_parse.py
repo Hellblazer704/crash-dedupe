@@ -170,7 +170,8 @@ NODE = text("""
     "prefix",
     [
         "app-1  | ",
-        "\x1b[36mapp-1  |\x1b[0m ",
+        "\x1b[36mapp-1  | \x1b[0m",
+        "\x1b[36mapp-1  | \x1b[0m2026-12-29T10:00:00.123456789Z ",
         "app-1  | 2026-12-29T10:00:00.123456789Z ",
         "[pod/shop-7d9f/app] ",
         "2026-12-29T10:00:00.123456789Z ",
@@ -193,3 +194,17 @@ def test_mixed_lines_of_two_containers_are_separated():
 def test_a_message_with_a_bar_is_not_a_prefix():
     trace = parse("java.lang.Error: bad\nleft | right\n\tat a.B.c(B.java:1)")
     assert trace.root.message == "bad\nleft | right"
+
+
+def test_a_coloured_python_traceback():
+    # As Python 3.13 writes it to a terminal, seen through `docker compose --ansi always logs`.
+    lines = [
+        "Traceback (most recent call last):",
+        '  File \x1b[35m"/app/shop.py"\x1b[0m, line \x1b[35m9\x1b[0m, in \x1b[35mpay\x1b[0m',
+        "    \x1b[31mint\x1b[0m\x1b[1;31m('x')\x1b[0m",
+        "    \x1b[31m~~~\x1b[0m\x1b[1;31m^^^^^\x1b[0m",
+        "\x1b[1;35mValueError\x1b[0m: \x1b[35mno\x1b[0m",
+    ]
+    trace = parse("\r\n".join(f"\x1b[33mweb-1  | \x1b[0m{line}" for line in lines))
+    assert (trace.root.type, trace.root.message) == ("ValueError", "no")
+    assert [(f.function, f.file) for f in trace.root.frames] == [("pay", "/app/shop.py")]

@@ -14,10 +14,10 @@ from score import METHODS, evaluate
 
 LABELS = {
     "whole trace": "whole trace",
-    "top 3 frames": "type + top 3 frames",
+    "top 3 frames": "type + top 3 frames, the default",
     "top frame": "type + top frame",
     "tracesim": "TraceSim",
-    "model": "crash-dedupe model",
+    "model": "trained model",
 }
 INK, QUIET, GRID, MAIN, OTHER = "#191919", "#666666", "#e6e6e6", "#257de0", "#8a8a8a"
 
@@ -32,7 +32,7 @@ def main() -> None:
             100 * sum(p[key] for p in packages.values()) / len(packages)
             for key in ("hidden", "scattered")
         )
-        ours = name == "model"
+        ours = name == "top 3 frames"
         axes.scatter(x, y, s=90 if ours else 60, color=MAIN if ours else OTHER, zorder=3)
         axes.annotate(
             f"{LABELS[name]}  ({x:.1f}, {y:.1f})",

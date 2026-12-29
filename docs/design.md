@@ -53,9 +53,21 @@ common by accident. We therefore act as if 20 further groups without the frame h
 | Network on pair features, trained on NetBeans | Good on NetBeans. On Python crashes it merged **nothing** |
 | The same plus a siamese GRU encoder of the frames | No better on held-out NetBeans reports, and roughly 100 times slower to train per epoch |
 | Pair features, trained on injected faults | Good on Python crashes, weaker on NetBeans than a simple rule |
-| Pair features, trained on both | Better than TraceSim on both, close to the best on NetBeans. This one ships |
+| Pair features, trained on both | Better than TraceSim on both, close to the best on NetBeans. This is the model you can choose |
 
 The first row is the reason the fault injection exists. On NetBeans alone the model looked finished.
+
+### Why the model isn't the default
+
+"Same exception type and same top three frames" was meant as the baseline to beat. On the held-out
+Python crashes the model hides about as few crashes and scatters more. Before looking at further
+data we agreed on a test: the rule becomes the default if it does as well or better on all three of
+a reviewer's web apps, in Python, Java and Node. It did. Those apps are small and share one design,
+so this is modest evidence, but nothing we have with known causes points the other way.
+
+The model stays as an option, because it is clearly better at telling new bugs from known ones on
+NetBeans. The rule also has a weakness that our crashes hardly show: failures inside one library
+function look the same, whoever called it.
 
 ### Learning from labels that are half right
 

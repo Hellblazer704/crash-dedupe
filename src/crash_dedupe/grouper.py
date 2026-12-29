@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .index import MemoryIndex
-from .matcher import Decision, Scorer, TraceSimScorer, decide
+from .matcher import Decision, Scorer, TopFramesScorer, decide
 from .normalize import Signature, signature
 from .trace import StackTrace
 
@@ -42,7 +42,7 @@ class Grouper:
     """
 
     def __init__(self, scorer: Scorer | None = None) -> None:
-        self.scorer = scorer or TraceSimScorer()
+        self.scorer = scorer or TopFramesScorer()
         self.groups: list[Group] = []
         self._index = MemoryIndex()
         self._variants: list[Variant] = []

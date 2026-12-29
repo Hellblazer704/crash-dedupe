@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 from importlib.resources import files
-from importlib.util import find_spec
 from typing import TYPE_CHECKING
 
 from .features import PAIR_FEATURES, pair_features
@@ -17,7 +16,7 @@ if TYPE_CHECKING:
     import numpy as np
     from numpy.typing import NDArray
 
-SCORERS = ("auto", "model", "tracesim", "top-frames")
+SCORERS = ("top-frames", "tracesim", "model")
 
 
 class ModelScorer:
@@ -67,10 +66,8 @@ class ModelScorer:
 
 
 def load_scorer(
-    name: str = "auto", attach: float | None = None, suggest: float | None = None
+    name: str = "top-frames", attach: float | None = None, suggest: float | None = None
 ) -> Scorer:
-    if name == "auto":
-        name = "model" if find_spec("numpy") else "tracesim"
     if name == "model":
         return ModelScorer(attach, suggest)
     simple: dict[str, type[TraceSimScorer] | type[TopFramesScorer]] = {

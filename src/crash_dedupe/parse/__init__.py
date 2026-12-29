@@ -18,9 +18,12 @@ _PARSERS: tuple[Parser, ...] = (python.parse_at, java.parse_at, javascript.parse
 # What `docker compose logs` and `kubectl logs --prefix` put before every line, and the time that
 # both add with --timestamps. A name alone at the start of a line is never enough: indented text,
 # such as the source code in a Python traceback, doesn't match.
-_COLOR = r"(?:\x1b\[[\d;]*m)*"
-_SOURCE = re.compile(rf"^{_COLOR}(?P<name>[\w][\w.\-]* *\||\[pod/[^\]\s]+\]){_COLOR}(?: |$)")
+_SOURCE = re.compile(r"^(?P<name>[\w][\w.\-]* *\||\[pod/[^\]\s]+\])(?: |$)")
 _TIME = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d) ")
+
+
+# Compose colours its prefixes, and Python 3.13 colours whole tracebacks when it has a terminal.
+_COLOR = re.compile(r"\x1b\[[\d;]*m")
 
 
 class ParseError(ValueError):
@@ -32,6 +35,7 @@ def _by_source(lines: list[str]) -> list[tuple[list[int], list[str]]]:
 
     Returns, for each source, the original line numbers and the text of its lines.
     """
+    lines = [_COLOR.sub("", line) if "\x1b" in line else line for line in lines]
     names = [m["name"] if (m := _SOURCE.match(line)) else "" for line in lines]
     seen: dict[str, int] = defaultdict(int)
     for name in names:

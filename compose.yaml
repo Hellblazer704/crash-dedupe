@@ -5,6 +5,7 @@ services:
       CRASH_DEDUPE_DATABASE_URL: postgresql://postgres:local@postgres/crash_dedupe
       CRASH_DEDUPE_REDIS_URL: redis://redis:6379/0
       CRASH_DEDUPE_ADMIN_TOKEN: ${CRASH_DEDUPE_ADMIN_TOKEN:?set it to a random string of 16 characters or more}
+      CRASH_DEDUPE_SCORER: ${CRASH_DEDUPE_SCORER:-top-frames}
     # Only this computer can reach it. Put a proxy with TLS in front before you open it up.
     ports: ["127.0.0.1:8000:8000"]
     depends_on: &depends

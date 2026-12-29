@@ -5,21 +5,25 @@ which frames led to each merge, and lets you undo the wrong ones. It reads Pytho
 JavaScript traces.
 
 ```console
-$ pip install "crash-dedupe[model] @ git+https://github.com/Hellblazer704/crash-dedupe"
+$ pip install "crash-dedupe @ git+https://github.com/Hellblazer704/crash-dedupe"
 $ crash-dedupe group app.log
-35 stack traces, 9 distinct, 5 bugs
+35 stack traces, 9 distinct, 6 bugs
 
 #1      19x  KeyError: 'hat'
              at examples/make_log.py:price
              4 variants (use --explain to see why)
 #3       6x  ZeroDivisionError: division by zero
              at examples/make_log.py:discount
-             maybe the same bug as #2, score 0.94
+             maybe the same bug as #2, score 0.50
 ...
 ```
 
 This is the bundled [example log](examples/app.log). The program behind it has three bugs. All
-three are kept apart, and two near misses are flagged instead of merged.
+three are kept apart, and three near misses are flagged instead of merged.
+
+By default, two traces are one bug if they have the same exception type and the same top three
+frames. We trained a model to beat that rule. On crashes with a known cause it didn't, so the rule
+is the default and the model is an option. All the numbers are below.
 
 ![Hidden against scattered crashes for five grouping methods](docs/tradeoff.png)
 
@@ -40,6 +44,7 @@ both mistakes, separately:
 - **A library and command line** with no required dependencies.
 - **A self-hosted service**: HTTP API, Redis Streams queue, workers, PostgreSQL, and a React page
   to review, split, merge and undo.
+- **Three ways to compare traces**: the top-frames rule, TraceSim, and a small trained model.
 - **Reasons you can read.** Every automatic merge stores its score and the frames both traces share.
 - **Undo that is remembered.** After a split, a new trace that fits both halves equally well is
   not guessed into one of them. It becomes a suggestion.
@@ -57,14 +62,14 @@ Nine packages train the model, three pick its threshold, and these four were hel
 | Hidden / scattered | jinja2 | networkx | sqlparse | werkzeug | **Average** |
 |---|---:|---:|---:|---:|---:|
 | Whole trace | 5% / 89% | 2% / 78% | 9% / 88% | 2% / 51% | **4.2% / 76.4%** |
-| Type + top 3 frames | 8% / 40% | 2% / 45% | 10% / 22% | 2% / 28% | **5.4% / 33.9%** |
+| **Type + top 3 frames (default)** | 8% / 40% | 2% / 45% | 10% / 22% | 2% / 28% | **5.4% / 33.9%** |
 | Type + top frame | 13% / 20% | 9% / 42% | 29% / 5% | 3% / 10% | **13.4% / 19.0%** |
 | TraceSim | 7% / 50% | 2% / 58% | 18% / 52% | 3% / 33% | **7.4% / 48.5%** |
-| **crash-dedupe model** | 5% / 64% | 3% / 50% | 11% / 47% | 2% / 28% | **5.1% / 47.2%** |
+| Our trained model | 5% / 64% | 3% / 50% | 11% / 47% | 2% / 28% | **5.1% / 47.2%** |
 
 - **The simple rule wins here.** "Type + top 3 frames" hides about as few crashes as the model and
-  scatters far fewer. If your crashes look like these, use it: `--scorer top-frames` on the command
-  line, or `CRASH_DEDUPE_SCORER=top-frames` for the service.
+  scatters far fewer. An independent check with three small web apps in Python, Java and Node, not
+  part of this repository, pointed the same way. That is why the rule is the default.
 - The model hides fewer crashes than TraceSim, the published method it builds on, and scatters
   about as many.
 - No method can do better on hidden crashes than the first row. There, different bugs left
@@ -84,12 +89,13 @@ the same bug.
 |---|---:|---:|
 | Type + top frame | 0.550 | 0.647 |
 | TraceSim | 0.508 | 0.685 |
-| **crash-dedupe model** | 0.555 | 0.729 |
+| Our trained model | 0.555 | 0.729 |
 | Same network, trained on NetBeans only | 0.562 | 0.739 |
 | The same plus a siamese GRU encoder | 0.565 | 0.729 |
 
 - Here the model finds the right bug about as often as the best simple rule, and is much better at
-  knowing when a bug is new. This is where a learned score earns its place.
+  knowing when a bug is new. If that matters most to you, install `crash-dedupe[model]` and use
+  `--scorer model`, or `CRASH_DEDUPE_SCORER=model` for the service.
 - **The labels are incomplete.** Reports with an *identical* trace carry the same bug label only
   22% of the time in this period, since many duplicates were never linked. Read any score on this
   data, ours included, as a comparison between methods and not as an accuracy.
@@ -119,7 +125,7 @@ separate run with one connection and real NetBeans traces:
 | ms for a trace seen before | 0.21 | 0.23 | 0.23 | 0.23 | 0.18 |
 
 Reproduce these with `benchmarks/load.py` and `benchmarks/growth.py`. They were measured with the
-model's previous weights. The network has the same size, so the work per comparison is the same.
+trained model, before its last retraining. The default rule does the same work except for the model.
 
 ## How it works
 
@@ -143,10 +149,12 @@ flowchart LR
 2. **Find candidates.** An inverted index returns up to 50 known traces that share the *rarest*
    frames of the new one.
 3. **Score.** Each candidate is aligned with the new trace. Frames near the failure and rare in the
-   project count for more. A small network turns 17 features of the pair into a score.
-4. **Decide.** Merge at 0.95 or above. From 0.475, open a new group and suggest the merge. The
-   merge threshold is the one that scattered the least, on the validation packages, without hiding
-   more than a 3-frame fingerprint does.
+   project count for more, and the aligned frames are the reason you see. The default rule then
+   gives 1 if the type and top three frames are equal, and 0.5 if only the type and top frame are.
+   TraceSim uses the alignment itself. The model turns 17 features of the pair into a score.
+4. **Decide.** The default merges at 1. From 0.5, it opens a new group and suggests the merge. The
+   model merges at 0.96 and suggests from 0.48. That threshold is the one that scattered the least,
+   on the validation packages, without hiding more than the rule does.
 
 [docs/design.md](docs/design.md) explains the decisions, including what failed.
 
@@ -218,9 +226,8 @@ crash-dedupe serve     # and, in another terminal: crash-dedupe worker
 ```python
 from crash_dedupe import extract
 from crash_dedupe.grouper import Grouper
-from crash_dedupe.model import load_scorer
 
-grouper = Grouper(load_scorer("model"))
+grouper = Grouper()  # or Grouper(load_scorer("model")), from crash_dedupe.model
 for trace in extract(open("app.log")):
     group = grouper.add(trace)
 ```
@@ -256,10 +263,13 @@ python evaluation/faults/score.py data/faults
   saving but before acknowledging causes a repeat, which the event id absorbs.
 - **One lock per project for new traces.** Two workers can't open two groups for the same new bug.
   In return, new traces in one project are grouped one at a time. Known traces don't wait.
-- **A cautious threshold.** A duplicate costs a click. A hidden bug costs an outage.
+- **A simple default over a trained model**, because it did better where we know the right answer.
 
 ## Limits
 
+- **The default rule can merge bugs that fail inside the same library.** Two JSON errors share their
+  top three frames in Python's own `json` module, whoever called it, and become one bug. TraceSim
+  and the model look further down. In the service you can split such a group.
 - An accepted event is only in Redis until a worker saves it. With the bundled settings, a power
   cut can lose about the last second of events.
 - The model has seen Python crashes from injected faults and Java bug reports. It has seen **no
@@ -269,8 +279,8 @@ python evaluation/faults/score.py data/faults
   changed the scattered share by up to 13 points. `--threshold` sets it on the command line.
 - One kind of injected fault (a `return` that gives `None`) is not all bugs. It produces many
   `TypeError`s and `AttributeError`s, and probably favours top-frame rules.
-- Log prefixes are understood for `docker compose logs`, `kubectl logs --prefix` and their
-  timestamps. With other prefixes, traces may not be found.
+- Log prefixes are understood for `docker compose logs`, `kubectl logs --prefix`, with colours
+  and timestamps. With other prefixes, traces may not be found.
 - Minified JavaScript is grouped by its minified names. There is no source map support.
 - Python exception groups are not parsed.
 - One admin token, and no user accounts.
@@ -278,8 +288,8 @@ python evaluation/faults/score.py data/faults
 
 ## Next
 
-Choosing the model and its threshold on more packages, source maps, retention for old events, an
-endpoint that accepts events from existing Sentry SDKs, and more kinds of injected faults.
+A rule that skips library frames, choosing the model on more packages, source maps, retention for old
+events, an endpoint that accepts events from existing Sentry SDKs, and more kinds of injected faults.
 
 ## Credits
 
